@@ -1,4 +1,4 @@
--- Esquema vigente de packing_tracker. Incluye hasta la migración 0037.
+-- Esquema vigente de packing_tracker. Incluye hasta la migración 0039.
 -- Ejecutar una sola vez sobre una base vacía, como usuario packing:
 --   psql -U packing -d packing_tracker -f db/init.sql
 -- Este script deja la base en la versión más avanzada.
@@ -878,6 +878,41 @@ CREATE TRIGGER "EXPEDICIONES_ESTATUS_UPD_TRG"
   FOR EACH ROW
   EXECUTE FUNCTION expediciones_estatus_despues_update();
 
+CREATE OR REPLACE FUNCTION recepciones_validar_ubicacion()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  ubicacion_salida integer;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+
+  SELECT e."UBICACION_SALIDA_ID"
+    INTO ubicacion_salida
+  FROM "EXPEDICIONES" AS e
+  WHERE e."ID" = NEW."ID_EXPEDICION";
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'expedicion inexistente' USING ERRCODE = '23503';
+  END IF;
+
+  IF ubicacion_salida IS NOT NULL
+     AND ubicacion_salida = NEW."UBICACION_ID" THEN
+    RAISE EXCEPTION 'recepcion en ubicacion de salida'
+      USING ERRCODE = '23514';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER "RECEPCIONES_UBICACION_TRG"
+  BEFORE INSERT OR UPDATE ON "RECEPCIONES"
+  FOR EACH ROW
+  EXECUTE FUNCTION recepciones_validar_ubicacion();
+
 CREATE OR REPLACE FUNCTION recepciones_expedicion_estatus()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -1591,12 +1626,14 @@ INSERT INTO "PERMISOS" ("ID", "CODIGO", "NOMBRE", "DESCRIPCION", "ES_SEMILLA") V
   (61, 'autorizacion_tokens.leer', 'Leer tokens', 'Consultar tokens de autorización', true),
   (62, 'autorizacion_tokens.crear', 'Crear tokens', 'Alta de tokens de autorización', true),
   (63, 'autorizacion_tokens.editar', 'Editar tokens', 'Modificar tokens de autorización', true),
-  (64, 'autorizacion_tokens.eliminar', 'Eliminar tokens', 'Baja de tokens de autorización', true);
+  (64, 'autorizacion_tokens.eliminar', 'Eliminar tokens', 'Baja de tokens de autorización', true),
+  (65, 'ubicaciones.todas', 'Operar en cualquier ubicación', 'Crear expediciones y recepciones fuera de la ubicación asignada al usuario', true);
 
 INSERT INTO "ROLES" ("ID", "CODIGO", "NOMBRE", "DESCRIPCION", "ES_SEMILLA") VALUES
   (1, 'admin', 'Administrador', 'Acceso completo a todos los permisos', true),
   (2, 'empacador', 'Almacenista Empaque', 'Opera lotes, productos, referencias y origen', true),
-  (3, 'embarque', 'Almacenista Embarque', 'Opera expediciones, embarques, recepciones y unidades', true);
+  (3, 'embarque', 'Almacenista Embarque', 'Opera expediciones, embarques, recepciones y unidades', true),
+  (4, 'supervisor', 'Supervisor', 'Expediciones y recepciones en cualquier ubicación', true);
 
 INSERT INTO "ROLES_PERMISOS" ("ROL_ID", "PERMISO_ID", "ES_SEMILLA")
 SELECT 1, p."ID", true
@@ -1640,6 +1677,28 @@ WHERE p."CODIGO" IN (
   'recepciones_lotes.editar',
   'unidades_transporte.crear',
   'unidades_transporte.editar'
+);
+
+INSERT INTO "ROLES_PERMISOS" ("ROL_ID", "PERMISO_ID", "ES_SEMILLA")
+SELECT 4, p."ID", true
+FROM "PERMISOS" AS p
+WHERE p."CODIGO" LIKE '%.leer';
+
+INSERT INTO "ROLES_PERMISOS" ("ROL_ID", "PERMISO_ID", "ES_SEMILLA")
+SELECT 4, p."ID", true
+FROM "PERMISOS" AS p
+WHERE p."CODIGO" IN (
+  'expediciones.crear',
+  'expediciones.editar',
+  'expediciones_lotes.crear',
+  'expediciones_lotes.editar',
+  'recepciones.crear',
+  'recepciones.editar',
+  'recepciones_lotes.crear',
+  'recepciones_lotes.editar',
+  'unidades_transporte.crear',
+  'unidades_transporte.editar',
+  'ubicaciones.todas'
 );
 
 INSERT INTO "USUARIOS_ROLES" ("ID", "USUARIO_ID", "ROL_ID", "ES_SEMILLA") VALUES
@@ -1885,6 +1944,7 @@ ALTER FUNCTION expedicion_sincronizar_estatus(integer) OWNER TO packing;
 ALTER FUNCTION expedicion_registrar_estatus(integer, integer) OWNER TO packing;
 ALTER FUNCTION expediciones_estatus_despues_insert() OWNER TO packing;
 ALTER FUNCTION expediciones_estatus_despues_update() OWNER TO packing;
+ALTER FUNCTION recepciones_validar_ubicacion() OWNER TO packing;
 ALTER FUNCTION recepciones_expedicion_estatus() OWNER TO packing;
 ALTER FUNCTION recepciones_lotes_validar() OWNER TO packing;
 ALTER FUNCTION recepciones_lotes_registrar_xdock() OWNER TO packing;

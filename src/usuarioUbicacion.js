@@ -1,6 +1,8 @@
 const { pool } = require('./db');
 const { httpError } = require('./httpError');
 
+const PERMISO_UBICACIONES_TODAS = 'ubicaciones.todas';
+
 /**
  * Exige un usuario interno (`ID_ORIGEN_USUARIO = 1`) con `UBICACION_ID` asignada.
  * Usar al crear entidades ligadas a ubicación (lotes, expediciones, lotes-ubicaciones, recepciones).
@@ -27,4 +29,88 @@ async function requireUsuarioUbicacion(usuarioId, idOrigenUsuario, db = pool) {
   return Number(row.UBICACION_ID);
 }
 
-module.exports = { requireUsuarioUbicacion };
+/**
+ * True si el usuario tiene el permiso (vía algún rol activo).
+ */
+async function usuarioTienePermiso(usuarioId, codigoPermiso, db = pool) {
+  const result = await db.query(
+    `SELECT 1
+     FROM "USUARIOS_ROLES" AS ur
+     JOIN "ROLES" AS r ON r."ID" = ur."ROL_ID"
+     JOIN "ROLES_PERMISOS" AS rp ON rp."ROL_ID" = ur."ROL_ID"
+     JOIN "PERMISOS" AS p ON p."ID" = rp."PERMISO_ID"
+     WHERE ur."USUARIO_ID" = $1
+       AND p."CODIGO" = $2
+       AND r."ACTIVO" = true
+       AND p."ACTIVO" = true
+     LIMIT 1`,
+    [usuarioId, codigoPermiso],
+  );
+  return result.rows.length > 0;
+}
+
+/**
+ * Códigos de permiso activos del usuario (roles activos).
+ * @returns {Promise<string[]>}
+ */
+async function listPermisosUsuario(usuarioId, db = pool) {
+  const result = await db.query(
+    `SELECT DISTINCT p."CODIGO"
+     FROM "USUARIOS_ROLES" AS ur
+     JOIN "ROLES" AS r ON r."ID" = ur."ROL_ID"
+     JOIN "ROLES_PERMISOS" AS rp ON rp."ROL_ID" = ur."ROL_ID"
+     JOIN "PERMISOS" AS p ON p."ID" = rp."PERMISO_ID"
+     WHERE ur."USUARIO_ID" = $1
+       AND r."ACTIVO" = true
+       AND p."ACTIVO" = true
+     ORDER BY p."CODIGO"`,
+    [usuarioId],
+  );
+  return result.rows.map((row) => row.CODIGO);
+}
+
+/**
+ * Exige usuario interno con ubicación y, salvo `ubicaciones.todas`,
+ * que `ubicacionId` sea la `UBICACION_ID` del usuario.
+ * Si `ubicacionId` es null, solo exige la ubicación del usuario.
+ * @returns {Promise<number>} UBICACION_ID del usuario
+ */
+async function assertUbicacionPermitida(
+  usuarioId,
+  idOrigenUsuario,
+  ubicacionId,
+  db = pool,
+) {
+  const ubicacionUsuario = await requireUsuarioUbicacion(
+    usuarioId,
+    idOrigenUsuario,
+    db,
+  );
+
+  if (ubicacionId === null || ubicacionId === undefined) {
+    return ubicacionUsuario;
+  }
+
+  if (Number(ubicacionId) === ubicacionUsuario) {
+    return ubicacionUsuario;
+  }
+
+  const libre = await usuarioTienePermiso(
+    usuarioId,
+    PERMISO_UBICACIONES_TODAS,
+    db,
+  );
+  if (!libre) {
+    throw httpError(400, 'ubicacion_no_permitida');
+  }
+
+  return ubicacionUsuario;
+}
+
+module.exports = {
+  PERMISO_UBICACIONES_TODAS,
+  requireUsuarioUbicacion,
+  usuarioTienePermiso,
+  listPermisosUsuario,
+  assertUbicacionPermitida,
+};

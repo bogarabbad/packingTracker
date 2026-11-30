@@ -5,7 +5,7 @@ const { sendData } = require('../respond');
 const { paginationFromQuery, paginationMetadata } = require('../pagination');
 const { parseOptionalPositiveInt } = require('../listFilters');
 const { listRecepcionesLotes } = require('./recepcionesLotes');
-const { requireUsuarioUbicacion } = require('../usuarioUbicacion');
+const { assertUbicacionPermitida } = require('../usuarioUbicacion');
 
 const FIELDS = [
   'ID',
@@ -150,6 +150,9 @@ function translate(err) {
     if (message.includes('origen deben ir')) {
       throw httpError(400, 'invalid_usuario_origen');
     }
+    if (message.includes('recepcion en ubicacion de salida')) {
+      throw httpError(400, 'recepcion_en_origen');
+    }
     throw httpError(400, 'invalid_recepcion');
   }
 
@@ -247,7 +250,11 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const record = parseBody(req.body);
   try {
-    await requireUsuarioUbicacion(record.USUARIO_ID, record.ID_ORIGEN_USUARIO);
+    await assertUbicacionPermitida(
+      record.USUARIO_ID,
+      record.ID_ORIGEN_USUARIO,
+      record.UBICACION_ID,
+    );
     const result = await pool.query(
       `INSERT INTO "RECEPCIONES" (
          "ID_EXPEDICION", "UBICACION_ID", "FECHA_CIERRE",
@@ -273,6 +280,11 @@ router.put('/:id', async (req, res) => {
   const id = parseId(req.params.id);
   const record = parseBody(req.body);
   try {
+    await assertUbicacionPermitida(
+      record.USUARIO_ID,
+      record.ID_ORIGEN_USUARIO,
+      record.UBICACION_ID,
+    );
     const result = await pool.query(
       `UPDATE "RECEPCIONES"
        SET "ID_EXPEDICION" = $1,

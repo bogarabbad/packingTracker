@@ -4,6 +4,7 @@ const { httpError } = require('../httpError');
 const { sendData } = require('../respond');
 const { verifyPassword } = require('../auth/password');
 const { signAccessToken } = require('../auth/token');
+const { listPermisosUsuario } = require('../usuarioUbicacion');
 const config = require('../config');
 
 const router = express.Router();
@@ -41,8 +42,10 @@ router.post('/login', async (req, res) => {
     throw httpError(401, 'invalid_credentials');
   }
 
+  const userId = Number(user.ID);
+  const permisos = await listPermisosUsuario(userId);
   const accessToken = signAccessToken({
-    ID: Number(user.ID),
+    ID: userId,
     CODIGO: user.CODIGO,
   });
 
@@ -51,13 +54,14 @@ router.post('/login', async (req, res) => {
     token_type: 'Bearer',
     expires_in: config.jwt.expiresInSeconds,
     usuario: {
-      ID: Number(user.ID),
+      ID: userId,
       CODIGO: user.CODIGO,
       NOMBRE: user.NOMBRE,
       UBICACION_ID:
         user.UBICACION_ID === null || user.UBICACION_ID === undefined
           ? null
           : Number(user.UBICACION_ID),
+      PERMISOS: permisos,
     },
   });
 });

@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       invalid_fecha_cierre: 'Fecha de cierre inválida.',
       invalid_id_ubicacion_salida: 'ID de ubicación inválido.',
       invalid_ubicacion_salida_id: 'Ubicación de salida inválida.',
+      ubicacion_no_permitida: 'Solo puedes operar en tu ubicación asignada.',
       invalid_id_lote: 'Lote inválido, con padre o no disponible.',
       invalid_id_expedicion: 'Expedición inválida.',
       lote_ya_embarcado: 'Ese lote ya está embarcado en otra expedición.',

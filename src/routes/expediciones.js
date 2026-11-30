@@ -10,7 +10,7 @@ const {
   likeContains,
 } = require('../listFilters');
 const { listRecepciones } = require('./recepciones');
-const { requireUsuarioUbicacion } = require('../usuarioUbicacion');
+const { assertUbicacionPermitida } = require('../usuarioUbicacion');
 
 const FIELDS = [
   'ID',
@@ -528,7 +528,11 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const record = parseBody(req.body);
   try {
-    await requireUsuarioUbicacion(record.USUARIO_ID, record.ID_ORIGEN_USUARIO);
+    await assertUbicacionPermitida(
+      record.USUARIO_ID,
+      record.ID_ORIGEN_USUARIO,
+      record.UBICACION_SALIDA_ID,
+    );
     const result = await pool.query(
       `INSERT INTO "EXPEDICIONES" (
          "ID_UNIDAD", "FECHA_CIERRE", "ID_UBICACION_SALIDA",
@@ -555,6 +559,11 @@ router.put('/:id', async (req, res) => {
   const id = parseId(req.params.id);
   const record = parseBody(req.body);
   try {
+    await assertUbicacionPermitida(
+      record.USUARIO_ID,
+      record.ID_ORIGEN_USUARIO,
+      record.UBICACION_SALIDA_ID,
+    );
     const result = await pool.query(
       `UPDATE "EXPEDICIONES"
        SET "ID_UNIDAD" = $1,

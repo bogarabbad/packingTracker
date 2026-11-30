@@ -79,11 +79,15 @@ tags:
     description: |
       Catálogo `PERMISOS`.
       Códigos estables `recurso.accion` (por ejemplo `lotes.crear`).
+      `ubicaciones.todas` permite expediciones y recepciones fuera de la
+      `UBICACION_ID` del usuario; sin él solo opera en esa ubicación.
       Semillas no se eliminan.
   - name: Roles
     description: |
       Catálogo `ROLES`.
-      Semillas: `admin`, `empacador`, `embarque`.
+      Semillas: `admin`, `empacador`, `embarque`, `supervisor`.
+      `supervisor` incluye `ubicaciones.todas` (expediciones y recepciones
+      en cualquier ubicación).
       `GET /roles/{id}/permisos` lista los permisos del rol.
   - name: Roles y permisos
     description: |
@@ -161,8 +165,10 @@ tags:
       Una unidad solo puede tener una expedición en ABIERTO.
       `USUARIO_ID` e `ID_ORIGEN_USUARIO` van juntos.
       El origen `1` es interno (`USUARIOS`). Cualquier otro origen es externo.
-      En el alta el usuario interno debe tener `UBICACION_ID`
+      En el alta y la edición el usuario interno debe tener `UBICACION_ID`
       (`usuario_sin_ubicacion` si no).
+      Sin `ubicaciones.todas`, `UBICACION_SALIDA_ID` solo puede ser la
+      ubicación del usuario (`ubicacion_no_permitida` si no).
   - name: Embarques
     description: |
       Registro `EXPEDICIONES_LOTES`.
@@ -207,12 +213,16 @@ tags:
     description: |
       Registro `RECEPCIONES`.
       Una por par expedición + ubicación.
+      No puede ser la misma que `UBICACION_SALIDA_ID` de la expedición
+      (`recepcion_en_origen`).
       `FECHA_CIERRE` nulo = abierta; al fijarla se cierra.
       Abrir (sin cierre) con la expedición en TRANSITO pasa a RECEPCION.
       Cerrar la última abierta vuelve la expedición a TRANSITO.
       `USUARIO_ID` e `ID_ORIGEN_USUARIO` van juntos.
-      En el alta el usuario interno debe tener `UBICACION_ID`
+      En el alta y la edición el usuario interno debe tener `UBICACION_ID`
       (`usuario_sin_ubicacion` si no).
+      Sin `ubicaciones.todas`, `UBICACION_ID` solo puede ser la del usuario
+      (`ubicacion_no_permitida` si no).
   - name: Lotes recibidos
     description: |
       Registro `RECEPCIONES_LOTES`.
@@ -370,6 +380,7 @@ paths:
       security: []
       description: |
         Autentica un usuario de `USUARIOS` activo.
+        Incluye `usuario.PERMISOS` (códigos activos vía roles) y `usuario.UBICACION_ID`.
         Responde `401` con `invalid_credentials` si el código o la contraseña no coinciden.
         Si el token de equipo tiene `REQUIERE_AUTH = true`, la app debe enviar
         este JWT en `Authorization` y el token de equipo en `X-Device-Token`.
@@ -1963,6 +1974,8 @@ paths:
         avanza a CERRADO / TRANSITO según corresponda.
         No puede haber otra en ABIERTO para la misma unidad.
         Exige usuario interno con `UBICACION_ID`; si no, `usuario_sin_ubicacion`.
+        Sin `ubicaciones.todas`, `UBICACION_SALIDA_ID` debe ser la del usuario
+        (`ubicacion_no_permitida` si no).
       requestBody:
         $ref: '#/components/requestBodies/Expedicion'
       responses:
@@ -2009,6 +2022,8 @@ paths:
         Fijar `UBICACION_SALIDA_ID` (desde null) pasa a TRANSITO si estaba CERRADO.
         Vaciar `FECHA_CIERRE` no revierte el estatus.
         `CREADO_EN` no cambia. `ACTUALIZADO_EN` pasa a ser el momento del reemplazo.
+        Exige usuario interno con `UBICACION_ID`; sin `ubicaciones.todas`,
+        `UBICACION_SALIDA_ID` debe ser la del usuario (`ubicacion_no_permitida`).
       requestBody:
         $ref: '#/components/requestBodies/Expedicion'
       responses:
@@ -2988,7 +3003,10 @@ paths:
       description: |
         Una por expedición + ubicación. Sin `FECHA_CIERRE` queda abierta y,
         si la expedición está en TRANSITO, pasa a RECEPCION.
+        No admite la `UBICACION_SALIDA_ID` de la expedición (`recepcion_en_origen`).
         Exige usuario interno con `UBICACION_ID`; si no, `usuario_sin_ubicacion`.
+        Sin `ubicaciones.todas`, `UBICACION_ID` debe ser la del usuario
+        (`ubicacion_no_permitida` si no).
       requestBody:
         $ref: '#/components/requestBodies/Recepcion'
       responses:
@@ -3033,6 +3051,8 @@ paths:
       description: |
         Fijar `FECHA_CIERRE` cierra la recepción. Si era la última abierta,
         la expedición vuelve a TRANSITO.
+        Exige usuario interno con `UBICACION_ID`; sin `ubicaciones.todas`,
+        `UBICACION_ID` debe ser la del usuario (`ubicacion_no_permitida`).
       requestBody:
         $ref: '#/components/requestBodies/Recepcion'
       responses:
@@ -4563,9 +4583,10 @@ components:
         `error.error` puede ser `invalid_body`, `invalid_id_unidad`, `invalid_fecha_cierre`,
         `invalid_id_ubicacion_salida`, `invalid_ubicacion_salida_id`,
         `invalid_usuario_id`, `invalid_id_origen_usuario`, `invalid_usuario_origen`,
-        `usuario_sin_ubicacion` o `invalid_expedicion`.
-        `usuario_sin_ubicacion` responde en el alta si el usuario interno
-        no tiene `UBICACION_ID`.
+        `usuario_sin_ubicacion`, `ubicacion_no_permitida` o `invalid_expedicion`.
+        `usuario_sin_ubicacion` responde si el usuario interno no tiene `UBICACION_ID`.
+        `ubicacion_no_permitida` si `UBICACION_SALIDA_ID` no es la del usuario
+        y no tiene `ubicaciones.todas`.
       content:
         application/json:
           schema:
@@ -4851,6 +4872,10 @@ components:
     ErrorRecepcion:
       description: |
         La expedición, la ubicación o el usuario no son válidos.
+        `recepcion_en_origen` si `UBICACION_ID` es la `UBICACION_SALIDA_ID`
+        de la expedición.
+        `ubicacion_no_permitida` si `UBICACION_ID` no es la del usuario
+        y no tiene `ubicaciones.todas`.
         `invalid_fecha_cierre` si el cierre no es válido.
         `recepcion_ubicacion_duplicada` (409) si ya hay recepción para ese
         par expedición + ubicación.
@@ -4992,7 +5017,7 @@ components:
           description: Segundos de vigencia del token.
         usuario:
           type: object
-          required: [ID, CODIGO, NOMBRE, UBICACION_ID]
+          required: [ID, CODIGO, NOMBRE, UBICACION_ID, PERMISOS]
           properties:
             ID:
               type: integer
@@ -5006,6 +5031,13 @@ components:
               nullable: true
               minimum: 1
               description: Ubicación origen por defecto del usuario, si la tiene.
+            PERMISOS:
+              type: array
+              items:
+                type: string
+              description: |
+                Códigos de permiso activos del usuario (vía roles activos).
+                Incluye `ubicaciones.todas` si puede operar fuera de su ubicación.
     RespuestaLogin:
       allOf:
         - $ref: '#/components/schemas/Sobre'
