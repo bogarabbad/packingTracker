@@ -62,6 +62,14 @@ router.get('/catalogos/usuarios', (req, res) => {
   res.render('usuarios');
 });
 
+router.get('/catalogos/roles', (req, res) => {
+  res.render('roles');
+});
+
+router.get('/catalogos/permisos', (req, res) => {
+  res.render('permisos');
+});
+
 router.get('/operacion/lotes', (req, res) => {
   res.render('lotes');
 });

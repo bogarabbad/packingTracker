@@ -22,6 +22,8 @@ const PUBLIC_PATHS = new Set([
   '/catalogos/dispositivos-tipos',
   '/catalogos/autorizacion-tokens',
   '/catalogos/usuarios',
+  '/catalogos/roles',
+  '/catalogos/permisos',
   '/operacion/lotes',
   '/operacion/expediciones',
 ]);

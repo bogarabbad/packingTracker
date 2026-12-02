@@ -122,6 +122,58 @@
       </form>
     </dialog>
 
+    <dialog id="us-detail-dialog" class="ui-dialog-panel ui-dialog-wide" aria-labelledby="us-detail-title">
+      <header class="flex flex-col gap-2 text-left">
+        <h2 id="us-detail-title" class="ui-dialog-title">Detalle del usuario</h2>
+        <p id="us-detail-subtitle" class="ui-dialog-description"></p>
+      </header>
+
+      <div class="mt-4 grid gap-4">
+        <div class="flex flex-wrap gap-2">
+          <span id="us-detail-ubicacion" class="ui-badge ui-badge-outline"></span>
+          <span id="us-detail-activo" class="ui-badge ui-badge-outline"></span>
+        </div>
+
+        <section class="grid gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold">Roles</h3>
+            <p id="us-detail-roles-status" class="text-sm text-muted-foreground"></p>
+          </div>
+
+          <form id="us-detail-add-form" class="flex flex-wrap items-end gap-2">
+            <div class="flex min-w-[14rem] flex-1 flex-col gap-2">
+              <label class="ui-label" for="us-detail-rol">Agregar rol</label>
+              <select class="ui-input" id="us-detail-rol" required></select>
+            </div>
+            <button type="submit" id="us-detail-add" class="ui-btn ui-btn-default ui-btn-md">Agregar</button>
+          </form>
+          <p id="us-detail-roles-error" class="hidden text-sm text-destructive" role="alert"></p>
+
+          <div class="ui-table-wrap">
+            <table class="ui-table" aria-label="Roles del usuario">
+              <thead>
+                <tr>
+                  <th scope="col">Código</th>
+                  <th scope="col">Nombre</th>
+                  <th scope="col" class="text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="us-detail-roles-tbody">
+                <tr>
+                  <td colspan="3" class="text-muted-foreground">Sin roles.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <footer class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" id="us-detail-close" class="ui-btn ui-btn-outline ui-btn-md">Cerrar</button>
+        <button type="button" id="us-detail-edit" class="ui-btn ui-btn-default ui-btn-md">Editar usuario</button>
+      </footer>
+    </dialog>
+
     <dialog id="us-delete-dialog" class="ui-dialog-panel" aria-labelledby="us-delete-title">
       <header class="flex flex-col gap-2 text-left">
         <h2 id="us-delete-title" class="ui-dialog-title">Eliminar usuario</h2>

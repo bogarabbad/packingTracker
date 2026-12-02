@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Roles · packingTracker</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body class="min-h-screen bg-background text-foreground">
+    <div class="ui-app">
+      <%- include('partials/sidebar', { active: 'roles' }) %>
+      <div class="ui-app-main">
+        <%- include('partials/topbar', { title: 'Roles' }) %>
+        <main class="ui-page">
+          <section class="flex flex-wrap items-center justify-between gap-3">
+            <p id="ro-status" class="text-sm text-muted-foreground">Cargando…</p>
+            <%- include('partials/button', {
+              label: 'Nuevo rol',
+              variant: 'default',
+              size: 'md',
+              id: 'ro-btn-new'
+            }) %>
+          </section>
+
+          <form id="ro-filters" class="ui-filters">
+            <div class="flex flex-col gap-2">
+              <label class="ui-label" for="ro-filter-q">Buscar</label>
+              <input class="ui-input" id="ro-filter-q" name="q" placeholder="Código o nombre" autocomplete="off" />
+            </div>
+            <div class="flex flex-col gap-2">
+              <label class="ui-label" for="ro-filter-activo">Activo</label>
+              <select class="ui-input" id="ro-filter-activo" name="activo">
+                <option value="">Todos</option>
+                <option value="true">Activos</option>
+                <option value="false">Inactivos</option>
+              </select>
+            </div>
+            <div class="ui-filters-actions">
+              <button type="submit" class="ui-btn ui-btn-default ui-btn-md">Filtrar</button>
+              <button type="button" id="ro-filters-clear" class="ui-btn ui-btn-outline ui-btn-md">Limpiar</button>
+            </div>
+          </form>
+
+          <%- include('partials/card', {
+            body: `
+              <div class="ui-table-wrap">
+                <table class="ui-table" aria-label="Roles">
+                  <thead>
+                    <tr>
+                      <th scope="col">Código</th>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">Descripción</th>
+                      <th scope="col">Activo</th>
+                      <th scope="col" class="text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ro-tbody">
+                    <tr>
+                      <td colspan="5" class="text-muted-foreground">Sin registros.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p id="ro-page-label" class="text-sm text-muted-foreground"></p>
+                <div class="flex gap-2">
+                  <button type="button" id="ro-prev" class="ui-btn ui-btn-outline ui-btn-sm" disabled>Anterior</button>
+                  <button type="button" id="ro-next" class="ui-btn ui-btn-outline ui-btn-sm" disabled>Siguiente</button>
+                </div>
+              </div>
+            `
+          }) %>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="ro-form-dialog" class="ui-dialog-panel" aria-labelledby="ro-form-title">
+      <header class="flex flex-col gap-2 text-left">
+        <h2 id="ro-form-title" class="ui-dialog-title">Nuevo rol</h2>
+      </header>
+      <form id="ro-form" class="mt-4 grid gap-4">
+        <input type="hidden" id="ro-id" value="" />
+        <div class="flex flex-col gap-2">
+          <label class="ui-label" for="ro-codigo">Código</label>
+          <input class="ui-input" id="ro-codigo" name="CODIGO" required autocomplete="off" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label class="ui-label" for="ro-nombre">Nombre</label>
+          <input class="ui-input" id="ro-nombre" name="NOMBRE" required autocomplete="off" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label class="ui-label" for="ro-descripcion">Descripción</label>
+          <input class="ui-input" id="ro-descripcion" name="DESCRIPCION" autocomplete="off" />
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="ro-activo" name="ACTIVO" type="checkbox" checked class="size-4 rounded border-input" />
+          <label class="ui-label" for="ro-activo">Activo</label>
+        </div>
+        <p id="ro-form-error" class="hidden text-sm text-destructive" role="alert"></p>
+        <footer class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" id="ro-form-cancel" class="ui-btn ui-btn-outline ui-btn-md">Cancelar</button>
+          <button type="submit" id="ro-form-submit" class="ui-btn ui-btn-default ui-btn-md">Guardar</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="ro-detail-dialog" class="ui-dialog-panel ui-dialog-wide" aria-labelledby="ro-detail-title">
+      <header class="flex flex-col gap-2 text-left">
+        <h2 id="ro-detail-title" class="ui-dialog-title">Detalle del rol</h2>
+        <p id="ro-detail-subtitle" class="ui-dialog-description"></p>
+      </header>
+
+      <div class="mt-4 grid gap-4">
+        <div class="flex flex-wrap gap-2">
+          <span id="ro-detail-activo" class="ui-badge ui-badge-outline"></span>
+        </div>
+        <p id="ro-detail-descripcion" class="text-sm text-muted-foreground"></p>
+
+        <section class="grid gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold">Permisos</h3>
+            <p id="ro-detail-permisos-status" class="text-sm text-muted-foreground"></p>
+          </div>
+
+          <form id="ro-detail-add-form" class="flex flex-wrap items-end gap-2">
+            <div class="flex min-w-[14rem] flex-1 flex-col gap-2">
+              <label class="ui-label" for="ro-detail-permiso">Agregar permiso</label>
+              <select class="ui-input" id="ro-detail-permiso" required></select>
+            </div>
+            <button type="submit" id="ro-detail-add" class="ui-btn ui-btn-default ui-btn-md">Agregar</button>
+          </form>
+          <p id="ro-detail-permisos-error" class="hidden text-sm text-destructive" role="alert"></p>
+
+          <div class="ui-table-wrap">
+            <table class="ui-table" aria-label="Permisos del rol">
+              <thead>
+                <tr>
+                  <th scope="col">Código</th>
+                  <th scope="col">Nombre</th>
+                  <th scope="col" class="text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="ro-detail-permisos-tbody">
+                <tr>
+                  <td colspan="3" class="text-muted-foreground">Sin permisos.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <footer class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" id="ro-detail-close" class="ui-btn ui-btn-outline ui-btn-md">Cerrar</button>
+        <button type="button" id="ro-detail-edit" class="ui-btn ui-btn-default ui-btn-md">Editar rol</button>
+      </footer>
+    </dialog>
+
+    <dialog id="ro-delete-dialog" class="ui-dialog-panel" aria-labelledby="ro-delete-title">
+      <header class="flex flex-col gap-2 text-left">
+        <h2 id="ro-delete-title" class="ui-dialog-title">Eliminar rol</h2>
+        <p class="ui-dialog-description" id="ro-delete-text">¿Eliminar este rol?</p>
+      </header>
+      <footer class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" id="ro-delete-cancel" class="ui-btn ui-btn-outline ui-btn-md">Cancelar</button>
+        <button type="button" id="ro-delete-confirm" class="ui-btn ui-btn-destructive ui-btn-md">Eliminar</button>
+      </footer>
+    </dialog>
+
+    <%- include('partials/toast-viewport') %>
+    <script src="/js/api.js" defer></script>
+    <script src="/js/toast.js" defer></script>
+    <script src="/js/app-shell.js" defer></script>
+    <script src="/js/roles.js" defer></script>
+  </body>
+</html>

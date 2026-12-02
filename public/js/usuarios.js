@@ -8,6 +8,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     items: 20,
     total: 0,
     ubicaciones: new Map(),
+    roles: new Map(),
+    relaciones: [],
+    detailUsuario: null,
     deleteId: null,
     filters: { q: '', ubicacion_id: '', activo: '' },
   };
@@ -18,6 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const prevBtn = document.getElementById('us-prev');
   const nextBtn = document.getElementById('us-next');
   const formDialog = document.getElementById('us-form-dialog');
+  const detailDialog = document.getElementById('us-detail-dialog');
   const deleteDialog = document.getElementById('us-delete-dialog');
   const form = document.getElementById('us-form');
   const formError = document.getElementById('us-form-error');
@@ -26,6 +30,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const filterUbicacion = document.getElementById('us-filter-ubicacion');
   const contrasenaInput = document.getElementById('us-contrasena');
   const contrasenaHint = document.getElementById('us-contrasena-hint');
+  const detailRolesStatus = document.getElementById('us-detail-roles-status');
+  const detailRolesError = document.getElementById('us-detail-roles-error');
+  const detailRolesTbody = document.getElementById('us-detail-roles-tbody');
+  const detailRolSelect = document.getElementById('us-detail-rol');
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -39,11 +47,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   function mapError(code) {
     const messages = {
       duplicate_codigo: 'Ya existe un usuario con ese código.',
+      duplicate_relacion: 'Ese rol ya está asignado al usuario.',
       invalid_codigo: 'Código inválido.',
       invalid_nombre: 'Nombre inválido.',
       invalid_contrasena: 'Contraseña inválida.',
       invalid_ubicacion_id: 'Ubicación inválida.',
       invalid_activo: 'Estado activo inválido.',
+      invalid_usuario_id: 'Usuario inválido.',
+      invalid_rol_id: 'Rol inválido.',
       seed_not_deletable: 'Este registro no se puede eliminar.',
       record_in_use: 'El usuario está en uso y no se puede eliminar.',
       not_found: 'Registro no encontrado.',
@@ -55,6 +66,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   function showFormError(message) {
     formError.textContent = message;
     formError.classList.toggle('hidden', !message);
+  }
+
+  function showDetailRolesError(message) {
+    detailRolesError.textContent = message;
+    detailRolesError.classList.toggle('hidden', !message);
   }
 
   function ubicacionLabel(id) {
@@ -120,6 +136,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         CODIGO: user.CODIGO,
         NOMBRE: user.NOMBRE,
         UBICACION_ID: user.UBICACION_ID == null ? null : Number(user.UBICACION_ID),
+        PERMISOS: Array.isArray(current.PERMISOS) ? current.PERMISOS : [],
       }),
     );
     const sessionUser = document.getElementById('session-user');
@@ -169,6 +186,101 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  function closeDetail() {
+    state.detailUsuario = null;
+    state.relaciones = [];
+    if (detailDialog.open) {
+      detailDialog.close();
+    }
+  }
+
+  function fillRolSelect(available) {
+    detailRolSelect.innerHTML = '';
+    const blank = document.createElement('option');
+    blank.value = '';
+    blank.textContent = available.length ? 'Selecciona un rol' : 'Sin roles disponibles';
+    detailRolSelect.appendChild(blank);
+    available
+      .slice()
+      .sort((a, b) => a.CODIGO.localeCompare(b.CODIGO, 'es'))
+      .forEach((row) => {
+        const option = document.createElement('option');
+        option.value = String(row.ID);
+        option.textContent = `${row.CODIGO} · ${row.NOMBRE}`;
+        detailRolSelect.appendChild(option);
+      });
+    detailRolSelect.disabled = available.length === 0;
+    document.getElementById('us-detail-add').disabled = available.length === 0;
+  }
+
+  function renderDetailRoles() {
+    const rows = state.relaciones;
+    detailRolesStatus.textContent = rows.length
+      ? `${rows.length} rol(es)`
+      : 'Sin roles';
+
+    if (!rows.length) {
+      detailRolesTbody.innerHTML = '<tr><td colspan="3" class="text-muted-foreground">Sin roles.</td></tr>';
+    } else {
+      detailRolesTbody.innerHTML = rows.map((rel) => {
+        const rol = state.roles.get(rel.ROL_ID);
+        const codigo = rol ? rol.CODIGO : `#${rel.ROL_ID}`;
+        const nombre = rol ? rol.NOMBRE : '—';
+        const deleteDisabled = rel.ES_SEMILLA ? 'disabled title="Registro semilla"' : '';
+        return `
+          <tr data-rel-id="${rel.ID}">
+            <td><code>${escapeHtml(codigo)}</code></td>
+            <td>${escapeHtml(nombre)}</td>
+            <td class="text-right">
+              <button type="button" class="ui-btn ui-btn-destructive ui-btn-sm" data-action="remove-rol" ${deleteDisabled}>
+                Quitar
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    const assigned = new Set(rows.map((rel) => Number(rel.ROL_ID)));
+    const available = [...state.roles.values()].filter((row) => !assigned.has(Number(row.ID)));
+    fillRolSelect(available);
+  }
+
+  async function loadDetailRoles(usuarioId) {
+    showDetailRolesError('');
+    detailRolesStatus.textContent = 'Cargando…';
+    const result = await window.PackingApi.request(
+      `/usuarios-roles?usuario_id=${usuarioId}&items=100`,
+    );
+    if (!result.ok) {
+      detailRolesStatus.textContent = 'Error al cargar';
+      showDetailRolesError(mapError(result.error));
+      window.PackingToast.toast(mapError(result.error), 'error');
+      return;
+    }
+    state.relaciones = Array.isArray(result.data) ? result.data : [];
+    renderDetailRoles();
+  }
+
+  async function openDetail(row) {
+    state.detailUsuario = row;
+    document.getElementById('us-detail-title').textContent = row.NOMBRE || 'Detalle del usuario';
+    document.getElementById('us-detail-subtitle').textContent = row.CODIGO || '';
+
+    const ubicacionBadge = document.getElementById('us-detail-ubicacion');
+    ubicacionBadge.textContent = row.UBICACION_ID == null
+      ? 'Sin ubicación'
+      : ubicacionLabel(row.UBICACION_ID);
+    ubicacionBadge.className = 'ui-badge ui-badge-outline';
+
+    const activoBadge = document.getElementById('us-detail-activo');
+    activoBadge.textContent = row.ACTIVO ? 'Activo' : 'Inactivo';
+    activoBadge.className = `ui-badge ${row.ACTIVO ? 'ui-badge-secondary' : 'ui-badge-outline'}`;
+
+    detailDialog.showModal();
+    await loadDetailRoles(row.ID);
+  }
+
   function renderRows(rows) {
     if (!rows.length) {
       tbody.innerHTML = '<tr><td colspan="5" class="text-muted-foreground">Sin registros.</td></tr>';
@@ -188,7 +300,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             </span>
           </td>
           <td class="text-right">
-            <div class="inline-flex gap-2">
+            <div class="inline-flex flex-wrap justify-end gap-2">
+              <button type="button" class="ui-btn ui-btn-outline ui-btn-sm" data-action="detail">Roles</button>
               <button type="button" class="ui-btn ui-btn-outline ui-btn-sm" data-action="edit">Editar</button>
               <button type="button" class="ui-btn ui-btn-destructive ui-btn-sm" data-action="delete" ${deleteDisabled}>Eliminar</button>
             </div>
@@ -244,6 +357,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     refreshUbicacionSelects();
   }
 
+  async function loadRolesCatalog() {
+    const result = await window.PackingApi.request('/roles?items=100');
+    if (!result.ok) {
+      throw new Error('roles');
+    }
+    const rows = Array.isArray(result.data) ? result.data : [];
+    state.roles = new Map(rows.map((row) => [Number(row.ID), row]));
+  }
+
   async function loadList() {
     statusNode.textContent = 'Cargando…';
     const result = await window.PackingApi.request(buildListUrl());
@@ -267,6 +389,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('us-btn-new').addEventListener('click', () => openForm(null));
   document.getElementById('us-form-cancel').addEventListener('click', closeForm);
+  document.getElementById('us-detail-close').addEventListener('click', closeDetail);
+  document.getElementById('us-detail-edit').addEventListener('click', () => {
+    const usuario = state.detailUsuario;
+    closeDetail();
+    if (usuario) {
+      openForm(usuario);
+    }
+  });
   document.getElementById('us-filters').addEventListener('submit', async (event) => {
     event.preventDefault();
     readFilters();
@@ -316,13 +446,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const id = Number(row.dataset.id);
     const action = button.dataset.action;
 
-    if (action === 'edit') {
+    if (action === 'detail' || action === 'edit') {
       const result = await window.PackingApi.request(`/usuarios/${id}`);
       if (!result.ok) {
         window.PackingToast.toast(mapError(result.error), 'error');
         return;
       }
-      openForm(result.data);
+      if (action === 'detail') {
+        await openDetail(result.data);
+      } else {
+        openForm(result.data);
+      }
       return;
     }
 
@@ -330,6 +464,65 @@ document.addEventListener('DOMContentLoaded', async () => {
       state.deleteId = id;
       document.getElementById('us-delete-text').textContent = `¿Eliminar el usuario ${row.children[0].textContent}?`;
       deleteDialog.showModal();
+    }
+  });
+
+  detailRolesTbody.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-action="remove-rol"]');
+    if (!button || !state.detailUsuario) {
+      return;
+    }
+    const row = button.closest('tr[data-rel-id]');
+    if (!row) {
+      return;
+    }
+    const relId = Number(row.dataset.relId);
+    const result = await window.PackingApi.request(`/usuarios-roles/${relId}`, {
+      method: 'DELETE',
+    });
+    if (!result.ok) {
+      showDetailRolesError(mapError(result.error));
+      window.PackingToast.toast(mapError(result.error), 'error');
+      return;
+    }
+    window.PackingToast.toast('Rol quitado');
+    await loadDetailRoles(state.detailUsuario.ID);
+  });
+
+  document.getElementById('us-detail-add-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!state.detailUsuario) {
+      return;
+    }
+    showDetailRolesError('');
+    const rolId = Number(detailRolSelect.value);
+    if (!Number.isInteger(rolId) || rolId < 1) {
+      showDetailRolesError(mapError('invalid_rol_id'));
+      return;
+    }
+
+    const addBtn = document.getElementById('us-detail-add');
+    addBtn.disabled = true;
+    try {
+      const result = await window.PackingApi.request('/usuarios-roles', {
+        method: 'POST',
+        body: JSON.stringify({
+          USUARIO_ID: Number(state.detailUsuario.ID),
+          ROL_ID: rolId,
+        }),
+      });
+      if (!result.ok) {
+        showDetailRolesError(mapError(result.error));
+        window.PackingToast.toast(mapError(result.error), 'error');
+        return;
+      }
+      window.PackingToast.toast('Rol agregado');
+      await loadDetailRoles(state.detailUsuario.ID);
+    } catch {
+      showDetailRolesError('Error de red.');
+      window.PackingToast.toast('Error de red', 'error');
+    } finally {
+      addBtn.disabled = false;
     }
   });
 
@@ -415,7 +608,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   try {
-    await loadUbicaciones();
+    await Promise.all([loadUbicaciones(), loadRolesCatalog()]);
     await loadList();
   } catch {
     statusNode.textContent = 'Error al cargar';
