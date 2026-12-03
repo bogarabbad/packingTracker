@@ -230,6 +230,37 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const record = parseBody(req.body);
   try {
+    const expedicion = await pool.query(
+      `SELECT "UBICACION_SALIDA_ID"
+       FROM "EXPEDICIONES"
+       WHERE "ID" = $1`,
+      [record.ID_EXPEDICION],
+    );
+    const salidaId = expedicion.rows[0]
+      ? (expedicion.rows[0].UBICACION_SALIDA_ID == null
+        ? null
+        : Number(expedicion.rows[0].UBICACION_SALIDA_ID))
+      : null;
+    if (!expedicion.rows[0]) {
+      throw httpError(400, 'invalid_id_expedicion');
+    }
+    if (salidaId === null) {
+      throw httpError(409, 'expedicion_sin_ubicacion_salida');
+    }
+
+    const origen = await pool.query(
+      `SELECT 1
+       FROM "LOTES_UBICACIONES"
+       WHERE "ID_LOTE" = $1
+         AND "ID_TIPO" = 1
+         AND "UBICACION_ID" = $2
+       LIMIT 1`,
+      [record.ID_LOTE, salidaId],
+    );
+    if (!origen.rows[0]) {
+      throw httpError(409, 'lote_origen_distinto');
+    }
+
     const result = record.EMBARCADO_EN === null
       ? await pool.query(
         `INSERT INTO "EXPEDICIONES_LOTES" (

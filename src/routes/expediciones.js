@@ -535,13 +535,14 @@ router.post('/', async (req, res) => {
     );
     const result = await pool.query(
       `INSERT INTO "EXPEDICIONES" (
-         "ID_UNIDAD", "FECHA_CIERRE", "ID_UBICACION_SALIDA",
+         "ID_UNIDAD", "ID_ESTATUS", "FECHA_CIERRE", "ID_UBICACION_SALIDA",
          "UBICACION_SALIDA_ID", "USUARIO_ID", "ID_ORIGEN_USUARIO"
        )
-       VALUES ($1, $2, $3, $4, $5, $6)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING ${FIELDS}`,
       [
         record.ID_UNIDAD,
+        ESTATUS_ABIERTO,
         record.FECHA_CIERRE,
         record.ID_UBICACION_SALIDA,
         record.UBICACION_SALIDA_ID,

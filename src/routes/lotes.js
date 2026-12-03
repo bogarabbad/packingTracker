@@ -213,6 +213,22 @@ router.get('/', async (req, res) => {
       )`);
     }
 
+    // Filtra por ORIGEN del lote (LOTES_UBICACIONES ID_TIPO = 1).
+    const ubicacionId = parseOptionalPositiveInt(
+      req.query.ubicacion_id,
+      'invalid_ubicacion_id',
+    );
+    if (ubicacionId !== null) {
+      params.push(ubicacionId);
+      filters.push(`EXISTS (
+        SELECT 1
+        FROM "LOTES_UBICACIONES" AS lu
+        WHERE lu."ID_LOTE" = l."ID"
+          AND lu."ID_TIPO" = 1
+          AND lu."UBICACION_ID" = $${params.length}
+      )`);
+    }
+
     const from = joinTipos
       ? '"LOTES" AS l JOIN "LOTES_TIPOS" AS t ON t."ID" = l."ID_TIPO"'
       : '"LOTES" AS l';

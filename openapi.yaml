@@ -1689,12 +1689,16 @@ paths:
         - $ref: '#/components/parameters/IdUnidad'
         - $ref: '#/components/parameters/EsFinal'
         - $ref: '#/components/parameters/Embarcable'
+        - $ref: '#/components/parameters/UbicacionId'
       responses:
         '200':
           description: |
             Lotes ordenados por `CREADO_EN` descendente.
-            Acepta `padre_id`, `id_tipo`, `id_unidad`, `es_final` y `embarcable`.
+            Acepta `padre_id`, `id_tipo`, `id_unidad`, `es_final`, `embarcable`
+            y `ubicacion_id`.
             `embarcable=true` deja solo lotes sin padre y no embarcados.
+            `ubicacion_id` deja solo lotes con `LOTES_UBICACIONES` tipo ORIGEN
+            (`ID_TIPO = 1`) en esa ubicación.
           content:
             application/json:
               schema:
@@ -1702,7 +1706,8 @@ paths:
         '400':
           description: |
             Paginación inválida o filtro inválido
-            (`padre_id`, `id_tipo`, `id_unidad`, `es_final`, `embarcable`).
+            (`padre_id`, `id_tipo`, `id_unidad`, `es_final`, `embarcable`,
+            `ubicacion_id`).
             `error.error` puede ser el de la paginación o `invalid_padre_id`.
           content:
             application/json:
@@ -2146,7 +2151,10 @@ paths:
       summary: Embarca un lote en una expedición
       description: |
         El lote debe ser suelto (`PADRE_ID` nulo) y no estar embarcado.
-        La expedición debe estar en ABIERTO.
+        La expedición debe estar en ABIERTO y tener `UBICACION_SALIDA_ID`.
+        El lote debe tener ORIGEN (`LOTES_UBICACIONES` `ID_TIPO = 1`) en esa
+        misma ubicación; si no, `lote_origen_distinto`.
+        Sin salida en la expedición responde `expedicion_sin_ubicacion_salida`.
       requestBody:
         $ref: '#/components/requestBodies/ExpedicionLote'
       responses:
@@ -3775,7 +3783,10 @@ components:
       name: ubicacion_id
       in: query
       required: false
-      description: Filtra por `UBICACION_ID`. Entero positivo sin ceros a la izquierda.
+      description: |
+        Filtra por `UBICACION_ID`. Entero positivo sin ceros a la izquierda.
+        En `GET /lotes`, restringe a lotes con ORIGEN (`LOTES_UBICACIONES.ID_TIPO = 1`)
+        en esa ubicación.
       schema:
         type: string
         pattern: '^[1-9]\d*$'
@@ -3868,6 +3879,7 @@ components:
       description: |
         `true`/`1` = sin `PADRE_ID` y aún no embarcado en ninguna expedición.
         `false`/`0` = con padre o ya embarcado.
+        Combinable con `ubicacion_id` para limitar por ORIGEN del lote.
       schema:
         type: string
         enum: ['true', 'false', '1', '0']
@@ -4654,6 +4666,9 @@ components:
       description: |
         `lote_ya_embarcado` si el lote ya está en otra expedición.
         `expedicion_cerrada` si la expedición ya tiene `FECHA_CIERRE`.
+        `lote_origen_distinto` si el ORIGEN del lote no es la
+        `UBICACION_SALIDA_ID` de la expedición.
+        `expedicion_sin_ubicacion_salida` si la expedición no tiene salida.
       content:
         application/json:
           schema:
@@ -4671,6 +4686,18 @@ components:
                 _metadata: {}
                 error:
                   error: expedicion_cerrada
+            origen:
+              value:
+                data: null
+                _metadata: {}
+                error:
+                  error: lote_origen_distinto
+            sin_salida:
+              value:
+                data: null
+                _metadata: {}
+                error:
+                  error: expedicion_sin_ubicacion_salida
     ExpedicionCerrada:
       description: La expedición está cerrada y conserva sus lotes.
       content:
