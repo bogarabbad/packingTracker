@@ -64,8 +64,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       expedicion_cerrada: 'La expedición no está abierta para embarque.',
       unidad_ya_abierta: 'Esa unidad ya tiene una expedición abierta.',
       expedicion_no_finalizable: 'Solo se finaliza en tránsito (sin recepción abierta).',
-      expedicion_recepcion_abierta: 'Cierra las recepciones abiertas antes de finalizar.',
+      expedicion_no_llegable: 'Solo se marca llegada en tránsito.',
+      expedicion_no_salible: 'Solo se sale desde pendiente de recepción.',
+      expedicion_recepcion_abierta: 'Cierra las recepciones abiertas antes de continuar.',
+      expedicion_sin_recepcion: 'Debe haber al menos una recepción cerrada antes de salir.',
       expedicion_carga_incompleta: 'Aún hay lotes sin recibir.',
+      expedicion_no_en_destino: 'La expedición debe estar pendiente de recepción.',
       not_found: 'Registro no encontrado.',
       unauthorized: 'Sesión no válida.',
     };

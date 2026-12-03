@@ -7,6 +7,8 @@ const { parseOptionalPositiveInt } = require('../listFilters');
 const { listRecepcionesLotes } = require('./recepcionesLotes');
 const { assertUbicacionPermitida } = require('../usuarioUbicacion');
 
+const ESTATUS_PENDIENTE_RECEPCION = 6;
+
 const FIELDS = [
   'ID',
   'ID_EXPEDICION',
@@ -247,6 +249,23 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+async function assertExpedicionEnDestino(idExpedicion, abierta) {
+  if (!abierta) {
+    return;
+  }
+  const result = await pool.query(
+    'SELECT "ID_ESTATUS" FROM "EXPEDICIONES" WHERE "ID" = $1',
+    [idExpedicion],
+  );
+  const row = result.rows[0];
+  if (!row) {
+    throw httpError(400, 'invalid_id_expedicion');
+  }
+  if (Number(row.ID_ESTATUS) !== ESTATUS_PENDIENTE_RECEPCION) {
+    throw httpError(409, 'expedicion_no_en_destino');
+  }
+}
+
 router.post('/', async (req, res) => {
   const record = parseBody(req.body);
   try {
@@ -255,6 +274,7 @@ router.post('/', async (req, res) => {
       record.ID_ORIGEN_USUARIO,
       record.UBICACION_ID,
     );
+    await assertExpedicionEnDestino(record.ID_EXPEDICION, true);
     const result = await pool.query(
       `INSERT INTO "RECEPCIONES" (
          "ID_EXPEDICION", "UBICACION_ID", "FECHA_CIERRE",
@@ -285,6 +305,20 @@ router.put('/:id', async (req, res) => {
       record.ID_ORIGEN_USUARIO,
       record.UBICACION_ID,
     );
+
+    const existing = await pool.query(
+      `SELECT ${FIELDS} FROM "RECEPCIONES" WHERE "ID" = $1`,
+      [id],
+    );
+    const previous = existing.rows[0];
+    if (!previous) {
+      throw httpError(404, 'not_found');
+    }
+    const reabre = previous.FECHA_CIERRE != null && record.FECHA_CIERRE === null;
+    if (reabre) {
+      await assertExpedicionEnDestino(record.ID_EXPEDICION, true);
+    }
+
     const result = await pool.query(
       `UPDATE "RECEPCIONES"
        SET "ID_EXPEDICION" = $1,

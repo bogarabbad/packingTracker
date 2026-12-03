@@ -1,4 +1,4 @@
--- Esquema vigente de packing_tracker. Incluye hasta la migración 0039.
+-- Esquema vigente de packing_tracker. Incluye hasta la migración 0041.
 -- Ejecutar una sola vez sobre una base vacía, como usuario packing:
 --   psql -U packing -d packing_tracker -f db/init.sql
 -- Este script deja la base en la versión más avanzada.
@@ -933,7 +933,7 @@ BEGIN
   WHERE e."ID" = id_expedicion;
 
   IF TG_OP = 'INSERT' THEN
-    IF NEW."FECHA_CIERRE" IS NULL AND estatus_actual = 3 THEN
+    IF NEW."FECHA_CIERRE" IS NULL AND estatus_actual = 6 THEN
       PERFORM expedicion_registrar_estatus(id_expedicion, 4);
     END IF;
     RETURN NEW;
@@ -950,11 +950,11 @@ BEGIN
         AND r."ID" <> NEW."ID";
 
       IF abiertas = 0 THEN
-        PERFORM expedicion_registrar_estatus(id_expedicion, 3);
+        PERFORM expedicion_registrar_estatus(id_expedicion, 6);
       END IF;
     ELSIF OLD."FECHA_CIERRE" IS NOT NULL
           AND NEW."FECHA_CIERRE" IS NULL
-          AND estatus_actual = 3 THEN
+          AND estatus_actual = 6 THEN
       PERFORM expedicion_registrar_estatus(id_expedicion, 4);
     END IF;
     RETURN NEW;
@@ -968,7 +968,7 @@ BEGIN
         AND r."FECHA_CIERRE" IS NULL;
 
       IF abiertas = 0 THEN
-        PERFORM expedicion_registrar_estatus(id_expedicion, 3);
+        PERFORM expedicion_registrar_estatus(id_expedicion, 6);
       END IF;
     END IF;
     RETURN OLD;
@@ -1554,7 +1554,8 @@ INSERT INTO "EXPEDICIONES_ESTATUS" ("ID", "CODIGO", "NOMBRE", "ES_SEMILLA") VALU
   (2, 'CERRADO', 'Cerrado', true),
   (3, 'TRANSITO', 'En tránsito', true),
   (4, 'RECEPCION', 'En recepción', true),
-  (5, 'FINALIZADO', 'Finalizado', true);
+  (5, 'FINALIZADO', 'Finalizado', true),
+  (6, 'PENDIENTE_RECEPCION', 'Pendiente de recepción', true);
 
 INSERT INTO "USUARIOS_ORIGENES" ("ID", "CODIGO", "NOMBRE", "ES_SEMILLA") VALUES
   (1, 'interno', 'Interno', true);

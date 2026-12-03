@@ -151,19 +151,19 @@ tags:
   - name: Estatus de expediciones
     description: |
       Catálogo `EXPEDICIONES_ESTATUS`.
-      Semilla: ABIERTO, CERRADO, TRANSITO, RECEPCION, FINALIZADO.
+      Semilla: ABIERTO, CERRADO, TRANSITO, RECEPCION, FINALIZADO,
+      PENDIENTE_RECEPCION.
   - name: Expediciones
     description: |
       Registro `EXPEDICIONES`.
       `ID_ESTATUS` es la denormalización del historial
       `EXPEDICIONES_ESTATUS_HISTORIAL` (más reciente por `FECHA`, `ID`).
-      Transiciones automáticas: crear → ABIERTO; `FECHA_CIERRE` → CERRADO;
+      Transiciones: crear → ABIERTO; `FECHA_CIERRE` → CERRADO;
       primera `UBICACION_SALIDA_ID` (desde null, en CERRADO) → TRANSITO;
-      abrir recepción → RECEPCION; cerrar la última recepción abierta → TRANSITO.
-      `POST /expediciones/{id}/iniciar` (en CERRADO, con salida) → TRANSITO
-      (módulo chofer, aunque la salida ya estuviera asignada en ABIERTO).
-      `POST /expediciones/{id}/finalizar` (en TRANSITO, sin recepción abierta)
-      → FINALIZADO si la carga está completa.
+      `POST .../iniciar` (CERRADO → TRANSITO); `POST .../llegar` → PENDIENTE_RECEPCION;
+      abrir recepción → RECEPCION; cerrar la última abierta → PENDIENTE_RECEPCION;
+      `POST .../salir` → TRANSITO; `POST .../finalizar` → FINALIZADO.
+      Abrir recepción solo en PENDIENTE_RECEPCION (`expedicion_no_en_destino`).
       Una unidad solo puede tener una expedición en ABIERTO.
       `USUARIO_ID` e `ID_ORIGEN_USUARIO` van juntos.
       El origen `1` es interno (`USUARIOS`). Cualquier otro origen es externo.
@@ -218,8 +218,8 @@ tags:
       No puede ser la misma que `UBICACION_SALIDA_ID` de la expedición
       (`recepcion_en_origen`).
       `FECHA_CIERRE` nulo = abierta; al fijarla se cierra.
-      Abrir (sin cierre) con la expedición en TRANSITO pasa a RECEPCION.
-      Cerrar la última abierta vuelve la expedición a TRANSITO.
+      Abrir (sin cierre) exige PENDIENTE_RECEPCION y pasa a RECEPCION.
+      Cerrar la última abierta vuelve a PENDIENTE_RECEPCION.
       `USUARIO_ID` e `ID_ORIGEN_USUARIO` van juntos.
       En el alta y la edición el usuario interno debe tener `UBICACION_ID`
       (`usuario_sin_ubicacion` si no).
@@ -2096,6 +2096,68 @@ paths:
                 $ref: '#/components/schemas/RespuestaError'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+  /expediciones/{id}/llegar:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Expediciones]
+      operationId: llegarExpedicion
+      summary: Marca llegada a destino (TRANSITO → PENDIENTE_RECEPCION)
+      description: |
+        Chofer estaciona en destino. Requiere `ID_ESTATUS = TRANSITO`.
+        Inserta historial PENDIENTE_RECEPCION.
+      responses:
+        '200':
+          description: Expedición pendiente de recepción.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaExpedicion'
+        '400':
+          $ref: '#/components/responses/IdInvalido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: '`expedicion_no_llegable` si no está en TRANSITO.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /expediciones/{id}/salir:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Expediciones]
+      operationId: salirExpedicion
+      summary: Sale del destino (PENDIENTE_RECEPCION → TRANSITO)
+      description: |
+        Chofer reanuda el viaje tras recibir en destino.
+        Requiere `ID_ESTATUS = PENDIENTE_RECEPCION`, ninguna recepción abierta
+        y al menos una recepción con `FECHA_CIERRE` no nulo.
+      responses:
+        '200':
+          description: Expedición de nuevo en tránsito.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaExpedicion'
+        '400':
+          $ref: '#/components/responses/IdInvalido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: |
+            `expedicion_no_salible` si no está en PENDIENTE_RECEPCION.
+            `expedicion_recepcion_abierta` si hay recepción sin cierre.
+            `expedicion_sin_recepcion` si aún no hay recepción cerrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /expediciones/{id}/finalizar:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -3044,7 +3106,8 @@ paths:
       summary: Crea una recepción
       description: |
         Una por expedición + ubicación. Sin `FECHA_CIERRE` queda abierta y,
-        si la expedición está en TRANSITO, pasa a RECEPCION.
+        si la expedición está en PENDIENTE_RECEPCION, pasa a RECEPCION.
+        Si no está en destino, `expedicion_no_en_destino` (409).
         No admite la `UBICACION_SALIDA_ID` de la expedición (`recepcion_en_origen`).
         Exige usuario interno con `UBICACION_ID`; si no, `usuario_sin_ubicacion`.
         Sin `ubicaciones.todas`, `UBICACION_ID` debe ser la del usuario
@@ -3092,7 +3155,9 @@ paths:
       summary: Reemplaza una recepción
       description: |
         Fijar `FECHA_CIERRE` cierra la recepción. Si era la última abierta,
-        la expedición vuelve a TRANSITO.
+        la expedición vuelve a PENDIENTE_RECEPCION.
+        Reabrir (`FECHA_CIERRE` null) exige PENDIENTE_RECEPCION
+        (`expedicion_no_en_destino` si no).
         Exige usuario interno con `UBICACION_ID`; sin `ubicaciones.todas`,
         `UBICACION_ID` debe ser la del usuario (`ubicacion_no_permitida`).
       requestBody:
@@ -4935,6 +5000,8 @@ components:
         La expedición, la ubicación o el usuario no son válidos.
         `recepcion_en_origen` si `UBICACION_ID` es la `UBICACION_SALIDA_ID`
         de la expedición.
+        `expedicion_no_en_destino` (409) si se abre y la expedición no está
+        en PENDIENTE_RECEPCION.
         `ubicacion_no_permitida` si `UBICACION_ID` no es la del usuario
         y no tiene `ubicaciones.todas`.
         `invalid_fecha_cierre` si el cierre no es válido.

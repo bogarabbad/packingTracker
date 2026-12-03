@@ -25,8 +25,11 @@ La ubicación actual de una **unidad de transporte** y de un **lote** se define 
 - Historial: `EXPEDICIONES_ESTATUS_HISTORIAL` (`ID_EXPEDICION`, `ID_ESTATUS`, `FECHA`).
 - Estatus actual: el renglón más reciente por `FECHA` descendente, luego `ID` descendente.
 - `EXPEDICIONES.ID_ESTATUS` es denormalización (`expedicion_sincronizar_estatus` / `expedicion_registrar_estatus`).
-- Los cambios de estatus van por eventos de dominio (o `POST .../finalizar`), no por escritura libre de `ID_ESTATUS` en el body.
-- Abrir recepción (`FECHA_CIERRE` null) en TRANSITO → RECEPCION; cerrar la última abierta → TRANSITO.
+- Los cambios de estatus van por eventos de dominio, no por escritura libre de `ID_ESTATUS` en el body.
+- Ciclo: `POST .../iniciar` (CERRADO → TRANSITO); `POST .../llegar` (TRANSITO → PENDIENTE_RECEPCION);
+  abrir recepción → RECEPCION; cerrar la última abierta → PENDIENTE_RECEPCION;
+  `POST .../salir` → TRANSITO; `POST .../finalizar` (TRANSITO, carga completa) → FINALIZADO.
+- Abrir recepción solo con la expedición en PENDIENTE_RECEPCION.
 - Una recepción por par expedición + ubicación.
 
 ## Al cambiar esquema o API

@@ -29,6 +29,7 @@ const ESTATUS_ABIERTO = 1;
 const ESTATUS_CERRADO = 2;
 const ESTATUS_TRANSITO = 3;
 const ESTATUS_FINALIZADO = 5;
+const ESTATUS_PENDIENTE_RECEPCION = 6;
 
 function parseId(value) {
   if (!/^[1-9]\d*$/.test(value)) {
@@ -463,6 +464,106 @@ router.post('/:id/iniciar', async (req, res) => {
     }
     if (row.FECHA_CIERRE == null) {
       throw httpError(409, 'expedicion_no_iniciable');
+    }
+
+    await client.query(
+      'SELECT expedicion_registrar_estatus($1, $2)',
+      [id, ESTATUS_TRANSITO],
+    );
+    const updated = await client.query(
+      `SELECT ${FIELDS} FROM "EXPEDICIONES" WHERE "ID" = $1`,
+      [id],
+    );
+    await client.query('COMMIT');
+    sendData(res, 200, mapRow(updated.rows[0]));
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // ignore rollback errors
+    }
+    translate(err);
+  } finally {
+    client.release();
+  }
+});
+
+router.post('/:id/llegar', async (req, res) => {
+  const id = parseId(req.params.id);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const existing = await client.query(
+      `SELECT ${FIELDS} FROM "EXPEDICIONES" WHERE "ID" = $1 FOR UPDATE`,
+      [id],
+    );
+    const row = existing.rows[0];
+    if (!row) {
+      throw httpError(404, 'not_found');
+    }
+    if (Number(row.ID_ESTATUS) !== ESTATUS_TRANSITO) {
+      throw httpError(409, 'expedicion_no_llegable');
+    }
+
+    await client.query(
+      'SELECT expedicion_registrar_estatus($1, $2)',
+      [id, ESTATUS_PENDIENTE_RECEPCION],
+    );
+    const updated = await client.query(
+      `SELECT ${FIELDS} FROM "EXPEDICIONES" WHERE "ID" = $1`,
+      [id],
+    );
+    await client.query('COMMIT');
+    sendData(res, 200, mapRow(updated.rows[0]));
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // ignore rollback errors
+    }
+    translate(err);
+  } finally {
+    client.release();
+  }
+});
+
+router.post('/:id/salir', async (req, res) => {
+  const id = parseId(req.params.id);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const existing = await client.query(
+      `SELECT ${FIELDS} FROM "EXPEDICIONES" WHERE "ID" = $1 FOR UPDATE`,
+      [id],
+    );
+    const row = existing.rows[0];
+    if (!row) {
+      throw httpError(404, 'not_found');
+    }
+    if (Number(row.ID_ESTATUS) !== ESTATUS_PENDIENTE_RECEPCION) {
+      throw httpError(409, 'expedicion_no_salible');
+    }
+
+    const abiertas = await client.query(
+      `SELECT COUNT(*)::int AS total
+       FROM "RECEPCIONES"
+       WHERE "ID_EXPEDICION" = $1
+         AND "FECHA_CIERRE" IS NULL`,
+      [id],
+    );
+    if (abiertas.rows[0].total > 0) {
+      throw httpError(409, 'expedicion_recepcion_abierta');
+    }
+
+    const cerradas = await client.query(
+      `SELECT COUNT(*)::int AS total
+       FROM "RECEPCIONES"
+       WHERE "ID_EXPEDICION" = $1
+         AND "FECHA_CIERRE" IS NOT NULL`,
+      [id],
+    );
+    if (cerradas.rows[0].total < 1) {
+      throw httpError(409, 'expedicion_sin_recepcion');
     }
 
     await client.query(
