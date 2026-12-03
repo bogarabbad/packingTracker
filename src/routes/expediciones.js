@@ -26,6 +26,7 @@ const FIELDS = [
 ].map((name) => `"${name}"`).join(', ');
 
 const ESTATUS_ABIERTO = 1;
+const ESTATUS_CERRADO = 2;
 const ESTATUS_TRANSITO = 3;
 const ESTATUS_FINALIZADO = 5;
 
@@ -438,6 +439,51 @@ router.get('/:id/recepciones', async (req, res) => {
     await listRecepciones(req, res, id);
   } catch (err) {
     translate(err);
+  }
+});
+
+router.post('/:id/iniciar', async (req, res) => {
+  const id = parseId(req.params.id);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const existing = await client.query(
+      `SELECT ${FIELDS} FROM "EXPEDICIONES" WHERE "ID" = $1 FOR UPDATE`,
+      [id],
+    );
+    const row = existing.rows[0];
+    if (!row) {
+      throw httpError(404, 'not_found');
+    }
+    if (Number(row.ID_ESTATUS) !== ESTATUS_CERRADO) {
+      throw httpError(409, 'expedicion_no_iniciable');
+    }
+    if (row.UBICACION_SALIDA_ID == null) {
+      throw httpError(409, 'expedicion_sin_ubicacion_salida');
+    }
+    if (row.FECHA_CIERRE == null) {
+      throw httpError(409, 'expedicion_no_iniciable');
+    }
+
+    await client.query(
+      'SELECT expedicion_registrar_estatus($1, $2)',
+      [id, ESTATUS_TRANSITO],
+    );
+    const updated = await client.query(
+      `SELECT ${FIELDS} FROM "EXPEDICIONES" WHERE "ID" = $1`,
+      [id],
+    );
+    await client.query('COMMIT');
+    sendData(res, 200, mapRow(updated.rows[0]));
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // ignore rollback errors
+    }
+    translate(err);
+  } finally {
+    client.release();
   }
 });
 

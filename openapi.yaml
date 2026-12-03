@@ -158,8 +158,10 @@ tags:
       `ID_ESTATUS` es la denormalización del historial
       `EXPEDICIONES_ESTATUS_HISTORIAL` (más reciente por `FECHA`, `ID`).
       Transiciones automáticas: crear → ABIERTO; `FECHA_CIERRE` → CERRADO;
-      primera `UBICACION_SALIDA_ID` → TRANSITO; abrir recepción → RECEPCION;
-      cerrar la última recepción abierta → TRANSITO.
+      primera `UBICACION_SALIDA_ID` (desde null, en CERRADO) → TRANSITO;
+      abrir recepción → RECEPCION; cerrar la última recepción abierta → TRANSITO.
+      `POST /expediciones/{id}/iniciar` (en CERRADO, con salida) → TRANSITO
+      (módulo chofer, aunque la salida ya estuviera asignada en ABIERTO).
       `POST /expediciones/{id}/finalizar` (en TRANSITO, sin recepción abierta)
       → FINALIZADO si la carga está completa.
       Una unidad solo puede tener una expedición en ABIERTO.
@@ -2060,6 +2062,38 @@ paths:
           $ref: '#/components/responses/NoEncontrado'
         '409':
           $ref: '#/components/responses/ExpedicionEnUso'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /expediciones/{id}/iniciar:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Expediciones]
+      operationId: iniciarExpedicion
+      summary: Inicia el viaje (CERRADO → TRANSITO)
+      description: |
+        Para el chofer: toma una expedición ya cerrada y la pone en tránsito.
+        Requiere `ID_ESTATUS = CERRADO`, `FECHA_CIERRE` y `UBICACION_SALIDA_ID`.
+        Inserta historial TRANSITO aunque la salida se haya fijado antes del cierre.
+      responses:
+        '200':
+          description: Expedición en tránsito.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaExpedicion'
+        '400':
+          $ref: '#/components/responses/IdInvalido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: |
+            `expedicion_no_iniciable` si no está en CERRADO o no tiene `FECHA_CIERRE`.
+            `expedicion_sin_ubicacion_salida` si falta `UBICACION_SALIDA_ID`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /expediciones/{id}/finalizar:
