@@ -28,8 +28,49 @@
     window.localStorage.removeItem(USER_KEY);
   }
 
+  function parseJwtPayload(token) {
+    if (typeof token !== 'string') {
+      return null;
+    }
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts.every((part) => part.length > 0)) {
+      return null;
+    }
+    try {
+      const normalized = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
+      return JSON.parse(window.atob(padded));
+    } catch {
+      return null;
+    }
+  }
+
+  function isTokenUsable(token) {
+    const payload = parseJwtPayload(token);
+    if (!payload || typeof payload.exp !== 'number') {
+      return false;
+    }
+    // Margen de 5s para evitar usar un token a punto de vencer.
+    return payload.exp * 1000 > Date.now() + 5000;
+  }
+
+  function redirectToLogin() {
+    if (window.location.pathname === '/login') {
+      return;
+    }
+    window.location.replace('/login');
+  }
+
   function isAuthenticated() {
-    return Boolean(getToken());
+    const token = getToken();
+    if (!token) {
+      return false;
+    }
+    if (!isTokenUsable(token)) {
+      clearSession();
+      return false;
+    }
+    return true;
   }
 
   async function request(path, options = {}) {
@@ -40,6 +81,18 @@
 
     const token = getToken();
     if (token) {
+      if (!isTokenUsable(token)) {
+        clearSession();
+        redirectToLogin();
+        return {
+          ok: false,
+          status: 401,
+          data: null,
+          metadata: {},
+          error: 'token_expired',
+          envelope: null,
+        };
+      }
       headers.set('Authorization', `Bearer ${token}`);
     }
 
@@ -62,6 +115,7 @@
       const code = envelope && envelope.error && envelope.error.error;
       if (code !== 'invalid_credentials') {
         clearSession();
+        redirectToLogin();
       }
     }
 

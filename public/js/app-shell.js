@@ -3,6 +3,9 @@
 
   function requireAuth() {
     if (!window.PackingApi || !window.PackingApi.isAuthenticated()) {
+      if (window.PackingApi && typeof window.PackingApi.clearSession === 'function') {
+        window.PackingApi.clearSession();
+      }
       window.location.replace('/login');
       return false;
     }
