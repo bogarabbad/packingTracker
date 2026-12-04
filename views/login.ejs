@@ -3,19 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Acceso · packingTracker</title>
+    <title>Acceso · PackingTracker</title>
     <link rel="stylesheet" href="/css/styles.css" />
   </head>
   <body class="min-h-screen bg-background text-foreground">
-    <main class="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-10">
-      <div class="flex flex-col gap-2 text-center">
-        <h1 class="text-2xl font-semibold tracking-tight">packingTracker</h1>
-        <p class="text-sm text-muted-foreground">Acceso con usuario interno</p>
+    <main class="ui-login-main">
+      <div class="ui-brand">
+        <%- include('partials/brand') %>
       </div>
 
       <section class="ui-card">
         <header class="ui-card-header">
-          <h2 class="ui-card-title">Iniciar sesión</h2>
+          <h1 class="ui-login-title">Entra</h1>
+          <p class="ui-card-description">Usa tu código y tu contraseña.</p>
         </header>
         <div class="ui-card-content">
           <form id="login-form" class="flex flex-col gap-4" novalidate>
@@ -32,6 +32,8 @@
           </form>
         </div>
       </section>
+
+      <p class="ui-login-tagline">Tecnología nueva para negocios que no esperan</p>
     </main>
 
     <%- include('partials/toast-viewport') %>

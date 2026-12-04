@@ -1,10 +1,9 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;700&family=Saira:wght@700&display=swap");
 @import "tailwindcss";
 @import "./colors.css";
 
 @source "../../views/**/*.ejs";
 @source "../../public/js/**/*.js";
-
-@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -28,15 +27,17 @@
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
   --color-overlay-sidebar: var(--overlay-sidebar);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --font-sans: "Geist", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --font-sans: "Manrope", Arial, Helvetica, sans-serif;
+  --font-display: "Saira", Arial, Helvetica, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, Menlo, monospace;
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 6px;
 }
 
 @layer base {
@@ -44,48 +45,96 @@
     @apply border-border;
   }
 
+  html {
+    background-color: #0e0f12;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 26px;
+    color-scheme: dark;
+  }
+
+  h1,
+  h2.ui-dialog-title,
+  .ui-topbar-title,
+  .ui-page-title,
+  .ui-login-title,
+  .ui-brand-product {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
+  ::selection {
+    background: #00c2f0;
+    color: #0e0f12;
   }
 }
 
-/* Componentes inspirados en shadcn/ui new-york-v4 */
+/* Componentes de la interfaz, con la paleta y la tipografía de Osnova. */
 @layer components {
   .ui-btn {
-    @apply inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50;
+    font-family: var(--font-sans);
   }
 
   .ui-btn-default {
-    @apply bg-primary text-primary-foreground hover:bg-primary/90;
+    @apply bg-primary font-bold text-primary-foreground;
+  }
+
+  .ui-btn-default:hover {
+    background-color: #0096c7;
+    color: #0e0f12;
   }
 
   .ui-btn-secondary {
-    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80;
+    @apply border border-border bg-secondary text-secondary-foreground;
+  }
+
+  .ui-btn-secondary:hover {
+    background-color: #0e0f12;
   }
 
   .ui-btn-outline {
-    @apply border border-border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground;
+    border: 1px solid color-mix(in srgb, #e9edf2 55%, transparent);
+    background: transparent;
+    color: #ffffff;
+  }
+
+  .ui-btn-outline:hover {
+    background-color: #2a2f38;
   }
 
   .ui-btn-ghost {
-    @apply hover:bg-accent hover:text-accent-foreground;
+    background: transparent;
+    color: #e9edf2;
+  }
+
+  .ui-btn-ghost:hover {
+    background-color: #2a2f38;
+    color: #ffffff;
   }
 
   .ui-btn-destructive {
-    @apply bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20;
+    @apply bg-destructive font-bold text-destructive-foreground;
+  }
+
+  .ui-btn-destructive:hover {
+    background-color: color-mix(in srgb, #ff5a4e 88%, #0e0f12);
   }
 
   .ui-btn-sm {
-    @apply h-8 gap-1.5 rounded-md px-3;
+    @apply h-8 gap-1.5 px-3;
   }
 
   .ui-btn-md {
-    @apply h-9 px-4 py-2;
+    @apply h-9 px-4;
   }
 
   .ui-btn-lg {
-    @apply h-10 rounded-md px-6;
+    @apply h-10 px-6;
   }
 
   .ui-btn-icon {
@@ -93,7 +142,7 @@
   }
 
   .ui-card {
-    @apply flex flex-col gap-6 rounded-xl border border-border bg-card py-6 text-card-foreground shadow-sm;
+    @apply flex flex-col gap-6 rounded-md border border-border bg-card py-6 text-card-foreground;
   }
 
   .ui-card-header {
@@ -101,11 +150,16 @@
   }
 
   .ui-card-title {
-    @apply leading-none font-semibold;
+    font-family: var(--font-sans);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 28px;
+    color: #ffffff;
   }
 
   .ui-card-description {
     @apply text-sm text-muted-foreground;
+    line-height: 22px;
   }
 
   .ui-card-content {
@@ -118,18 +172,29 @@
 
   .ui-label {
     @apply flex items-center gap-2 text-sm leading-none font-medium select-none;
+    font-size: 13px;
+    line-height: 20px;
+    color: #ffffff;
   }
 
   .ui-input {
-    @apply h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+    @apply h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50;
+    font-family: var(--font-sans);
+  }
+
+  .ui-input:-webkit-autofill {
+    -webkit-text-fill-color: #ffffff;
+    caret-color: #ffffff;
+    box-shadow: 0 0 0 1000px #0e0f12 inset;
   }
 
   .ui-badge {
-    @apply inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+    @apply inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-md border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+    font-family: var(--font-sans);
   }
 
   .ui-badge-default {
-    @apply bg-primary text-primary-foreground;
+    @apply bg-primary font-bold text-primary-foreground;
   }
 
   .ui-badge-secondary {
@@ -141,11 +206,11 @@
   }
 
   .ui-badge-destructive {
-    @apply bg-destructive text-destructive-foreground;
+    @apply bg-destructive font-bold text-destructive-foreground;
   }
 
   .ui-filters {
-    @apply grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4;
+    @apply grid gap-3 rounded-md border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4;
   }
 
   .ui-filters-actions {
@@ -158,6 +223,7 @@
 
   .ui-table {
     @apply w-full caption-bottom text-sm;
+    font-variant-numeric: tabular-nums;
   }
 
   .ui-table thead tr {
@@ -165,24 +231,37 @@
   }
 
   .ui-table tbody tr {
-    @apply border-b border-border transition-colors hover:bg-muted/50;
+    @apply border-b border-border transition-colors;
+  }
+
+  .ui-table tbody tr:hover {
+    background-color: color-mix(in srgb, #e9edf2 8%, #2a2f38);
   }
 
   .ui-table th {
-    @apply h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground;
+    @apply h-10 px-2 text-left align-middle font-medium whitespace-nowrap;
+    font-size: 13px;
+    line-height: 20px;
+    color: #e9edf2;
   }
 
   .ui-table td {
     @apply p-2 align-middle whitespace-nowrap;
+    color: #ffffff;
+  }
+
+  .ui-table tbody td:first-child {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 22px;
   }
 
   .ui-dialog-overlay {
     @apply fixed inset-0 z-50 bg-overlay;
   }
 
-  /* No forzar display aquí: un <dialog> cerrado debe seguir en display:none */
   .ui-dialog-panel {
-    @apply w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border border-border bg-background p-6 shadow-lg backdrop:bg-overlay sm:max-w-lg;
+    @apply w-full max-w-[calc(100%-2rem)] gap-4 rounded-md border border-border bg-card p-6 text-card-foreground backdrop:bg-overlay sm:max-w-lg;
   }
 
   .ui-dialog-panel[open] {
@@ -194,11 +273,14 @@
   }
 
   .ui-dialog-title {
-    @apply text-lg leading-none font-semibold;
+    font-size: 20px;
+    line-height: 28px;
+    color: #ffffff;
   }
 
   .ui-dialog-description {
     @apply text-sm text-muted-foreground;
+    line-height: 22px;
   }
 
   .ui-app {
@@ -206,7 +288,10 @@
   }
 
   .ui-sidebar {
-    @apply fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-border bg-card transition-transform duration-200 ease-out;
+    @apply fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col transition-transform duration-200 ease-out;
+    background-color: #15171c;
+    border-right: 1px solid color-mix(in srgb, #e9edf2 12%, #15171c);
+    color: #e9edf2;
   }
 
   .ui-sidebar.is-open {
@@ -221,12 +306,36 @@
     @apply fixed inset-0 z-30 bg-overlay-sidebar lg:hidden;
   }
 
-  .ui-icon-burger {
-    @apply pointer-events-none size-5;
+  .ui-icon-burger,
+  .ui-nav-icon {
+    @apply pointer-events-none size-5 shrink-0;
   }
 
   .ui-sidebar-brand {
-    @apply flex h-14 items-center border-b border-border px-4;
+    @apply flex items-center border-b px-4 py-4;
+    border-color: color-mix(in srgb, #e9edf2 12%, #15171c);
+  }
+
+  .ui-brand {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .ui-brand-lockup {
+    @apply flex min-w-0 flex-col gap-0.5;
+  }
+
+  .ui-brand-product {
+    font-size: 18px;
+    line-height: 22px;
+    color: #ffffff;
+  }
+
+  .ui-brand-by {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    color: #00c2f0;
   }
 
   .ui-sidebar-nav {
@@ -234,15 +343,42 @@
   }
 
   .ui-sidebar-section {
-    @apply px-2 pt-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase;
+    @apply px-3 pt-4 pb-1;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    color: color-mix(in srgb, #e9edf2 65%, #15171c);
   }
 
   .ui-sidebar-link {
-    @apply rounded-md px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground;
+    @apply flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors;
+    color: #e9edf2;
+  }
+
+  .ui-sidebar-link:hover {
+    background-color: #2a2f38;
+    color: #ffffff;
+  }
+
+  .ui-sidebar-link:focus-visible,
+  .ui-brand:focus-visible {
+    outline: 2px solid #00c2f0;
+    outline-offset: 2px;
   }
 
   .ui-sidebar-link-active {
-    @apply bg-accent font-medium text-accent-foreground;
+    background-color: #2a2f38;
+    color: #00c2f0;
+    font-weight: 500;
+    box-shadow: inset 2px 0 0 #00c2f0;
+  }
+
+  .ui-sidebar-foot {
+    @apply border-t px-4 py-4;
+    border-color: color-mix(in srgb, #e9edf2 12%, #15171c);
+    font-size: 13px;
+    line-height: 20px;
+    color: color-mix(in srgb, #e9edf2 65%, #15171c);
   }
 
   .ui-app-main {
@@ -250,39 +386,66 @@
   }
 
   .ui-topbar {
-    @apply sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6;
+    @apply sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-border bg-background px-4 sm:px-6;
+  }
+
+  .ui-topbar-title {
+    font-size: 20px;
+    line-height: 28px;
+    color: #ffffff;
   }
 
   .ui-page {
-    @apply mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6;
+    @apply mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6;
   }
 
   .ui-page-wide {
     @apply max-w-7xl;
   }
 
+  .ui-page-title {
+    font-size: 28px;
+    line-height: 36px;
+    color: #ffffff;
+  }
+
   .ui-stat {
-    @apply rounded-lg border border-border bg-card p-4;
+    @apply rounded-md border border-border bg-card p-4;
   }
 
   .ui-stat-label {
-    @apply text-xs tracking-wide text-muted-foreground uppercase;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    color: #e9edf2;
   }
 
   .ui-stat-value {
-    @apply mt-1 text-2xl font-semibold tabular-nums;
+    @apply mt-1;
+    font-family: var(--font-mono);
+    font-size: 32px;
+    font-weight: 500;
+    line-height: 40px;
+    color: #00c2f0;
   }
 
   .ui-tabs {
-    @apply mb-4 inline-flex flex-wrap gap-1 rounded-lg border border-border bg-muted/40 p-1;
+    @apply mb-4 inline-flex flex-wrap gap-1 rounded-md border border-border bg-background p-1;
   }
 
   .ui-tab {
-    @apply rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground;
+    @apply rounded-md px-3 py-1.5 text-sm transition-colors;
+    color: #e9edf2;
+  }
+
+  .ui-tab:hover {
+    color: #ffffff;
   }
 
   .ui-tab.is-active {
-    @apply bg-background font-medium text-foreground shadow-sm;
+    color: #00c2f0;
+    font-weight: 700;
+    box-shadow: inset 0 -2px 0 #00c2f0;
   }
 
   .ui-tree {
@@ -294,15 +457,26 @@
   }
 
   .ui-tree-row {
-    @apply flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent;
+    @apply flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors;
+  }
+
+  .ui-tree-row:hover,
+  .ui-tree-row.is-active {
+    background-color: #15171c;
   }
 
   .ui-tree-row.is-active {
-    @apply bg-accent font-medium text-accent-foreground;
+    color: #00c2f0;
+    font-weight: 500;
   }
 
   .ui-tree-toggle {
-    @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted;
+    @apply inline-flex size-6 shrink-0 items-center justify-center rounded-md;
+    color: #e9edf2;
+  }
+
+  .ui-tree-toggle:hover {
+    background-color: #15171c;
   }
 
   .ui-tree-children {
@@ -314,14 +488,45 @@
   }
 
   .ui-toast {
-    @apply pointer-events-auto rounded-lg border border-border bg-card px-4 py-3 text-sm text-card-foreground shadow-lg;
+    @apply pointer-events-auto rounded-md border border-border bg-card px-4 py-3 text-sm text-white;
   }
 
   .ui-toast-success {
-    @apply border-border;
+    box-shadow: inset 3px 0 0 #b8f34a;
   }
 
   .ui-toast-error {
-    @apply border-destructive/40 text-destructive;
+    box-shadow: inset 3px 0 0 #ff5a4e;
   }
+
+  .ui-login-main {
+    @apply mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-8 px-4 py-10;
+  }
+
+  .ui-login-title {
+    font-size: 28px;
+    line-height: 36px;
+    color: #ffffff;
+  }
+
+  .ui-login-tagline {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    color: #e9edf2;
+  }
+}
+
+/* El texto de error va en blanco: Coral sobre Pizarra no llega a AA en cuerpo chico.
+   Coral queda en la barra, que es la señal de estado. */
+.text-destructive {
+  color: #ffffff;
+  font-weight: 500;
+  box-shadow: inset 3px 0 0 #ff5a4e;
+  padding-left: 0.75rem;
+}
+
+input[type="checkbox"] {
+  accent-color: #00c2f0;
 }

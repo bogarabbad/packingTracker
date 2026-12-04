@@ -10,62 +10,93 @@
 %>
 <aside id="app-sidebar" class="ui-sidebar" aria-label="Navegación principal">
   <div class="ui-sidebar-brand">
-    <a href="/dashboard" class="text-lg font-semibold tracking-tight text-foreground">
-      packingTracker
+    <a href="/dashboard" class="ui-brand">
+      <%- include('brand') %>
     </a>
   </div>
 
   <nav class="ui-sidebar-nav">
     <p class="ui-sidebar-section">Operación</p>
-    <a href="/dashboard" class="<%= navClass('dashboard') %>">Panel</a>
-    <a href="/operacion/lotes" class="<%= navClass('lotes') %>">Lotes</a>
-    <a href="/operacion/expediciones" class="<%= navClass('expediciones') %>">Expediciones</a>
+    <a href="/dashboard" class="<%= navClass('dashboard') %>">
+      <%- include('nav-icon', { name: 'panel' }) %>
+      <span>Panel</span>
+    </a>
+    <a href="/operacion/lotes" class="<%= navClass('lotes') %>">
+      <%- include('nav-icon', { name: 'lotes' }) %>
+      <span>Lotes</span>
+    </a>
+    <a href="/operacion/expediciones" class="<%= navClass('expediciones') %>">
+      <%- include('nav-icon', { name: 'expediciones' }) %>
+      <span>Expediciones</span>
+    </a>
 
     <p class="ui-sidebar-section">Acceso</p>
-    <a href="/catalogos/usuarios" class="<%= navClass('usuarios') %>">Usuarios</a>
-    <a href="/catalogos/roles" class="<%= navClass('roles') %>">Roles</a>
-    <a href="/catalogos/permisos" class="<%= navClass('permisos') %>">Permisos</a>
+    <a href="/catalogos/usuarios" class="<%= navClass('usuarios') %>">
+      <%- include('nav-icon', { name: 'usuarios' }) %>
+      <span>Usuarios</span>
+    </a>
+    <a href="/catalogos/roles" class="<%= navClass('roles') %>">
+      <%- include('nav-icon', { name: 'roles' }) %>
+      <span>Roles</span>
+    </a>
+    <a href="/catalogos/permisos" class="<%= navClass('permisos') %>">
+      <%- include('nav-icon', { name: 'permisos' }) %>
+      <span>Permisos</span>
+    </a>
 
     <p class="ui-sidebar-section">Unidades de transporte</p>
     <a href="/catalogos/unidades-transporte" class="<%= navClass('unidades-transporte') %>">
-      Unidades
+      <%- include('nav-icon', { name: 'unidades' }) %>
+      <span>Unidades</span>
     </a>
     <a href="/catalogos/unidades-tipos" class="<%= navClass('unidades-tipos') %>">
-      Tipos
+      <%- include('nav-icon', { name: 'tipos' }) %>
+      <span>Tipos</span>
     </a>
     <a href="/catalogos/unidades-estatus" class="<%= navClass('unidades-estatus') %>">
-      Estatus
+      <%- include('nav-icon', { name: 'estatus' }) %>
+      <span>Estatus</span>
     </a>
 
     <p class="ui-sidebar-section">Ubicaciones</p>
     <a href="/catalogos/ubicaciones" class="<%= navClass('ubicaciones') %>">
-      Ubicaciones
+      <%- include('nav-icon', { name: 'ubicaciones' }) %>
+      <span>Ubicaciones</span>
     </a>
     <a href="/catalogos/ubicaciones-categorias" class="<%= navClass('ubicaciones-categorias') %>">
-      Categorías
+      <%- include('nav-icon', { name: 'categorias' }) %>
+      <span>Categorías</span>
     </a>
 
     <p class="ui-sidebar-section">Dispositivos</p>
     <a href="/catalogos/dispositivos" class="<%= navClass('dispositivos') %>">
-      Dispositivos
+      <%- include('nav-icon', { name: 'dispositivos' }) %>
+      <span>Dispositivos</span>
     </a>
     <a href="/catalogos/dispositivos-tipos" class="<%= navClass('dispositivos-tipos') %>">
-      Tipos
+      <%- include('nav-icon', { name: 'cpu' }) %>
+      <span>Tipos</span>
     </a>
     <a href="/catalogos/autorizacion-tokens" class="<%= navClass('autorizacion-tokens') %>">
-      Tokens
+      <%- include('nav-icon', { name: 'tokens' }) %>
+      <span>Tokens</span>
     </a>
 
     <p class="ui-sidebar-section">Catálogos</p>
     <a href="/catalogos/lotes-tipos" class="<%= navClass('lotes-tipos') %>">
-      Tipos de lotes
+      <%- include('nav-icon', { name: 'lotes' }) %>
+      <span>Tipos de lotes</span>
     </a>
     <a href="/catalogos/unidades-medida" class="<%= navClass('unidades-medida') %>">
-      Unidades de medida
+      <%- include('nav-icon', { name: 'medida' }) %>
+      <span>Unidades de medida</span>
     </a>
     <a href="/catalogos/referencias-tipos" class="<%= navClass('referencias-tipos') %>">
-      Tipos de referencia
+      <%- include('nav-icon', { name: 'referencias' }) %>
+      <span>Tipos de referencia</span>
     </a>
   </nav>
+
+  <p class="ui-sidebar-foot">Trazabilidad de embarques</p>
 </aside>
 <div id="sidebar-backdrop" class="ui-sidebar-backdrop" hidden></div>

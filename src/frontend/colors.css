@@ -1,83 +1,49 @@
-/* Paleta de la interfaz.
-   Edita solo este archivo para cambiar los colores de toda la aplicación.
-   Cada valor puede ser oklch(), rgb(), hsl() o hexadecimal.
-   No renombres las variables: los componentes las consumen por estos nombres.
-   :root es el tema claro. .dark es el tema oscuro. */
+/* Paleta Osnova (manual v1.1).
+   Grafito, Carbón, Pizarra, Niebla y Blanco arman las superficies.
+   Azul Osnova es el acento. Lima, Ámbar y Coral solo marcan estados.
+   No renombres las variables: los componentes las consumen por estos nombres. */
 
 :root {
-  /* Fondo de la página */
-  --background: oklch(1 0 0);
-  /* Texto principal */
-  --foreground: oklch(0.145 0 0);
+  /* Fondo de la página: Grafito */
+  --background: #0e0f12;
+  /* Texto principal sobre oscuro */
+  --foreground: #ffffff;
 
-  /* Tarjetas, tablas y avisos */
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  /* Tarjetas y diálogos: Pizarra. Texto: Niebla */
+  --card: #2a2f38;
+  --card-foreground: #e9edf2;
 
-  /* Menús flotantes */
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --popover: #2a2f38;
+  --popover-foreground: #e9edf2;
 
-  /* Botón y etiqueta principal */
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  /* Botón principal: Azul Osnova con texto Grafito */
+  --primary: #00c2f0;
+  --primary-foreground: #0e0f12;
 
-  /* Botón secundario */
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
+  /* Botón secundario: Carbón */
+  --secondary: #15171c;
+  --secondary-foreground: #e9edf2;
 
-  /* Fondos suaves y texto de ayuda */
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  /* Campos hundidos y texto de apoyo (Niebla, legible sobre oscuro) */
+  --muted: #15171c;
+  --muted-foreground: #e9edf2;
 
-  /* Resalte al pasar el cursor y elemento activo del menú */
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  /* Resalte y renglón activo */
+  --accent: #15171c;
+  --accent-foreground: #ffffff;
 
-  /* Acciones de borrar y mensajes de error */
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(1 0 0);
+  /* Error: Coral. Texto sobre el relleno: Grafito */
+  --destructive: #ff5a4e;
+  --destructive-foreground: #0e0f12;
 
-  /* Bordes, campos y anillo de foco */
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Éxito y aviso. Solo para estados. */
+  --success: #b8f34a;
+  --warning: #ffb020;
 
-  /* Velo detrás de un diálogo */
-  --overlay: oklch(0 0 0 / 50%);
-  /* Velo del menú lateral en pantallas angostas */
-  --overlay-sidebar: oklch(0 0 0 / 40%);
-}
+  --border: color-mix(in srgb, #e9edf2 16%, #2a2f38);
+  --input: color-mix(in srgb, #e9edf2 22%, #0e0f12);
+  --ring: #00c2f0;
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(1 0 0);
-
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-
-  --overlay: oklch(0 0 0 / 50%);
-  --overlay-sidebar: oklch(0 0 0 / 40%);
+  --overlay: rgb(14 15 18 / 72%);
+  --overlay-sidebar: rgb(14 15 18 / 64%);
 }

@@ -9,8 +9,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     node.innerHTML = `
-      <p class="text-3xl font-semibold tabular-nums">${total}</p>
-      <p class="mt-1 text-xs text-muted-foreground">${label}</p>
+      <p class="ui-stat-value">${total}</p>
+      <p class="mt-1 text-[13px] leading-5 text-muted-foreground">${label}</p>
     `;
   }
 
