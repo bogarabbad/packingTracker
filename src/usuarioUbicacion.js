@@ -85,6 +85,27 @@ async function listPermisosUsuario(usuarioId, db = pool) {
 }
 
 /**
+ * Roles activos del usuario (ordenados por nombre).
+ * @returns {Promise<Array<{ID: number, CODIGO: string, NOMBRE: string}>>}
+ */
+async function listRolesUsuario(usuarioId, db = pool) {
+  const result = await db.query(
+    `SELECT r."ID", r."CODIGO", r."NOMBRE"
+     FROM "USUARIOS_ROLES" AS ur
+     JOIN "ROLES" AS r ON r."ID" = ur."ROL_ID"
+     WHERE ur."USUARIO_ID" = $1
+       AND r."ACTIVO" = true
+     ORDER BY r."NOMBRE", r."ID"`,
+    [usuarioId],
+  );
+  return result.rows.map((row) => ({
+    ID: Number(row.ID),
+    CODIGO: row.CODIGO,
+    NOMBRE: row.NOMBRE,
+  }));
+}
+
+/**
  * Exige usuario interno con ubicación y, salvo `ubicaciones.todas`,
  * que `ubicacionId` sea la `UBICACION_ID` del usuario.
  * Si `ubicacionId` es null, solo exige la ubicación del usuario.
@@ -128,5 +149,6 @@ module.exports = {
   usuarioTienePermiso,
   assertUsuarioPermiso,
   listPermisosUsuario,
+  listRolesUsuario,
   assertUbicacionPermitida,
 };

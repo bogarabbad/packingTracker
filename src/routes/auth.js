@@ -4,7 +4,7 @@ const { httpError } = require('../httpError');
 const { sendData } = require('../respond');
 const { verifyPassword } = require('../auth/password');
 const { signAccessToken } = require('../auth/token');
-const { listPermisosUsuario } = require('../usuarioUbicacion');
+const { listPermisosUsuario, listRolesUsuario } = require('../usuarioUbicacion');
 const config = require('../config');
 
 const router = express.Router();
@@ -43,7 +43,10 @@ router.post('/login', async (req, res) => {
   }
 
   const userId = Number(user.ID);
-  const permisos = await listPermisosUsuario(userId);
+  const [permisos, roles] = await Promise.all([
+    listPermisosUsuario(userId),
+    listRolesUsuario(userId),
+  ]);
   const accessToken = signAccessToken({
     ID: userId,
     CODIGO: user.CODIGO,
@@ -62,6 +65,7 @@ router.post('/login', async (req, res) => {
           ? null
           : Number(user.UBICACION_ID),
       PERMISOS: permisos,
+      ROLES: roles,
     },
   });
 });

@@ -389,7 +389,7 @@ paths:
       security: []
       description: |
         Autentica un usuario de `USUARIOS` activo.
-        Incluye `usuario.PERMISOS` (códigos activos vía roles) y `usuario.UBICACION_ID`.
+        Incluye `usuario.PERMISOS`, `usuario.ROLES` y `usuario.UBICACION_ID`.
         Responde `401` con `invalid_credentials` si el código o la contraseña no coinciden.
         Si el token de equipo tiene `REQUIERE_AUTH = true`, la app debe enviar
         este JWT en `Authorization` y el token de equipo en `X-Device-Token`.
@@ -5173,7 +5173,7 @@ components:
           description: Segundos de vigencia del token.
         usuario:
           type: object
-          required: [ID, CODIGO, NOMBRE, UBICACION_ID, PERMISOS]
+          required: [ID, CODIGO, NOMBRE, UBICACION_ID, PERMISOS, ROLES]
           properties:
             ID:
               type: integer
@@ -5194,6 +5194,20 @@ components:
               description: |
                 Códigos de permiso activos del usuario (vía roles activos).
                 Incluye `ubicaciones.todas` si puede operar fuera de su ubicación.
+            ROLES:
+              type: array
+              items:
+                type: object
+                required: [ID, CODIGO, NOMBRE]
+                properties:
+                  ID:
+                    type: integer
+                    minimum: 1
+                  CODIGO:
+                    type: string
+                  NOMBRE:
+                    type: string
+              description: Roles activos asignados al usuario.
     RespuestaLogin:
       allOf:
         - $ref: '#/components/schemas/Sobre'
