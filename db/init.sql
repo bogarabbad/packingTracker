@@ -1,4 +1,4 @@
--- Esquema vigente de packing_tracker. Incluye hasta la migración 0041.
+-- Esquema vigente de packing_tracker. Incluye hasta la migración 0043.
 -- Ejecutar una sola vez sobre una base vacía, como usuario packing:
 --   psql -U packing -d packing_tracker -f db/init.sql
 -- Este script deja la base en la versión más avanzada.
@@ -598,7 +598,8 @@ CREATE TABLE "EXPEDICIONES_ESTATUS_HISTORIAL" (
   "CREADO_EN" timestamptz NOT NULL DEFAULT now(),
   "ACTUALIZADO_EN" timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT "EXPEDICIONES_ESTATUS_HISTORIAL_ID_EXPEDICION_FK"
-    FOREIGN KEY ("ID_EXPEDICION") REFERENCES "EXPEDICIONES" ("ID"),
+    FOREIGN KEY ("ID_EXPEDICION") REFERENCES "EXPEDICIONES" ("ID")
+    ON DELETE CASCADE,
   CONSTRAINT "EXPEDICIONES_ESTATUS_HISTORIAL_ID_ESTATUS_FK"
     FOREIGN KEY ("ID_ESTATUS") REFERENCES "EXPEDICIONES_ESTATUS" ("ID")
 );
@@ -1680,7 +1681,8 @@ INSERT INTO "ROLES" ("ID", "CODIGO", "NOMBRE", "DESCRIPCION", "ES_SEMILLA") VALU
   (1, 'admin', 'Administrador', 'Acceso completo a todos los permisos', true),
   (2, 'empacador', 'Almacenista Empaque', 'Opera lotes, productos, referencias y origen', true),
   (3, 'embarque', 'Almacenista Embarque', 'Opera expediciones, embarques, recepciones y unidades', true),
-  (4, 'supervisor', 'Supervisor', 'Expediciones y recepciones en cualquier ubicación', true);
+  (4, 'supervisor', 'Supervisor', 'Expediciones y recepciones en cualquier ubicación', true),
+  (5, 'chofer', 'Chofer', 'Opera expediciones en tránsito: iniciar viaje, llegada y salida de destino', true);
 
 INSERT INTO "ROLES_PERMISOS" ("ROL_ID", "PERMISO_ID", "ES_SEMILLA")
 SELECT 1, p."ID", true
@@ -1746,6 +1748,19 @@ WHERE p."CODIGO" IN (
   'unidades_transporte.crear',
   'unidades_transporte.editar',
   'ubicaciones.todas'
+);
+
+INSERT INTO "ROLES_PERMISOS" ("ROL_ID", "PERMISO_ID", "ES_SEMILLA")
+SELECT 5, p."ID", true
+FROM "PERMISOS" AS p
+WHERE p."CODIGO" IN (
+  'expediciones.leer',
+  'expediciones.editar',
+  'expediciones_lotes.leer',
+  'unidades_transporte.leer',
+  'ubicaciones.leer',
+  'recepciones.leer',
+  'recepciones_lotes.leer'
 );
 
 INSERT INTO "USUARIOS_ROLES" ("ID", "USUARIO_ID", "ROL_ID", "ES_SEMILLA") VALUES

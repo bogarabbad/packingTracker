@@ -85,9 +85,11 @@ tags:
   - name: Roles
     description: |
       Catálogo `ROLES`.
-      Semillas: `admin`, `empacador`, `embarque`, `supervisor`.
+      Semillas: `admin`, `empacador`, `embarque`, `supervisor`, `chofer`.
       `supervisor` incluye `ubicaciones.todas` (expediciones y recepciones
       en cualquier ubicación).
+      `chofer` opera tránsito: iniciar, llegar y salir
+      (`expediciones.leer` / `expediciones.editar` y lecturas relacionadas).
       `GET /roles/{id}/permisos` lista los permisos del rol.
   - name: Roles y permisos
     description: |

@@ -6,6 +6,7 @@ const { paginationFromQuery, paginationMetadata } = require('../pagination');
 const {
   parseOptionalBoolean,
   parseOptionalPositiveInt,
+  parseOptionalPositiveIntList,
   parseOptionalQueryText,
   likeContains,
 } = require('../listFilters');
@@ -215,13 +216,13 @@ router.get('/', async (req, res) => {
       filters.push(`"ID_ESTATUS" <> $${params.length}`);
     }
 
-    const idEstatus = parseOptionalPositiveInt(
+    const idEstatusList = parseOptionalPositiveIntList(
       req.query.id_estatus,
       'invalid_id_estatus',
     );
-    if (idEstatus !== null) {
-      params.push(idEstatus);
-      filters.push(`"ID_ESTATUS" = $${params.length}`);
+    if (idEstatusList !== null) {
+      params.push(idEstatusList);
+      filters.push(`"ID_ESTATUS" = ANY($${params.length}::int[])`);
     }
 
     const q = parseOptionalQueryText(req.query.q, 'invalid_q');
@@ -754,6 +755,20 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const id = parseId(req.params.id);
   try {
+    const blockers = await pool.query(
+      `SELECT
+         (SELECT COUNT(*)::int FROM "EXPEDICIONES_LOTES" WHERE "ID_EXPEDICION" = $1) AS lotes,
+         (SELECT COUNT(*)::int FROM "RECEPCIONES" WHERE "ID_EXPEDICION" = $1) AS recepciones`,
+      [id],
+    );
+    const counts = blockers.rows[0];
+    if (Number(counts.lotes) > 0) {
+      throw httpError(409, 'expedicion_has_lotes');
+    }
+    if (Number(counts.recepciones) > 0) {
+      throw httpError(409, 'expedicion_has_recepciones');
+    }
+
     const result = await pool.query(
       `DELETE FROM "EXPEDICIONES" WHERE "ID" = $1 RETURNING "ID"`,
       [id],

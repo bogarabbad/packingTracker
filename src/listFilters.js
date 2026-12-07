@@ -28,6 +28,32 @@ function parseOptionalPositiveInt(value, error) {
   return Number(value);
 }
 
+function parseOptionalPositiveIntList(value, error) {
+  if (value === undefined || value === null || value === '') {
+    return null;
+  }
+
+  const parts = Array.isArray(value)
+    ? value.flatMap((item) => String(item).split(','))
+    : String(value).split(',');
+  const ids = [];
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (trimmed === '') {
+      continue;
+    }
+    if (!/^[1-9]\d*$/.test(trimmed)) {
+      throw httpError(400, error);
+    }
+    const id = Number(trimmed);
+    if (!ids.includes(id)) {
+      ids.push(id);
+    }
+  }
+
+  return ids.length > 0 ? ids : null;
+}
+
 function parseOptionalQueryText(value, error, { maxLength = 100 } = {}) {
   if (value === undefined || value === null) {
     return null;
@@ -60,6 +86,7 @@ function likeContains(value) {
 module.exports = {
   parseOptionalBoolean,
   parseOptionalPositiveInt,
+  parseOptionalPositiveIntList,
   parseOptionalQueryText,
   likeContains,
 };
