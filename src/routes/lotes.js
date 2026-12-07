@@ -151,6 +151,8 @@ function translate(err) {
     if (
       message.includes('dentro de otro')
       || message.includes('embarcado no puede tener padre')
+      || message.includes('padre embarcado')
+      || message.includes('desasociar un lote de un padre embarcado')
     ) {
       throw httpError(400, 'invalid_padre_id');
     }

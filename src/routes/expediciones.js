@@ -137,7 +137,10 @@ function translate(err) {
     if (err.constraint === 'EXPEDICIONES_ID_UNIDAD_FK') {
       throw httpError(400, 'invalid_id_unidad');
     }
-    if (err.constraint === 'EXPEDICIONES_ID_ESTATUS_FK') {
+    if (
+      err.constraint === 'EXPEDICIONES_ID_ESTATUS_FK'
+      || err.constraint === 'EXPEDICIONES_ESTATUS_HISTORIAL_ID_ESTATUS_FK'
+    ) {
       throw httpError(400, 'invalid_id_estatus');
     }
     if (err.constraint === 'EXPEDICIONES_UBICACION_SALIDA_ID_FK') {
@@ -149,6 +152,12 @@ function translate(err) {
     const message = typeof err.message === 'string' ? err.message : '';
     if (message.includes('usuario interno')) {
       throw httpError(400, 'invalid_usuario_id');
+    }
+    if (
+      message.includes('EXPEDICIONES_ESTATUS')
+      || message.includes('ID_ESTATUS')
+    ) {
+      throw httpError(400, 'invalid_id_estatus');
     }
     throw httpError(400, 'invalid_id_unidad');
   }

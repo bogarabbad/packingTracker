@@ -1185,6 +1185,39 @@ CREATE TRIGGER "RECEPCIONES_LOTES_XDOCK_TRG"
   FOR EACH ROW
   EXECUTE FUNCTION recepciones_lotes_registrar_xdock();
 
+CREATE OR REPLACE FUNCTION lote_ancestro_en_transito(p_lote_id integer)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+  actual_id integer := p_lote_id;
+  profundidad integer := 0;
+BEGIN
+  WHILE actual_id IS NOT NULL AND profundidad < 32 LOOP
+    IF EXISTS (
+      SELECT 1
+      FROM "EXPEDICIONES_LOTES"
+      WHERE "ID_LOTE" = actual_id
+    ) OR EXISTS (
+      SELECT 1
+      FROM "RECEPCIONES_LOTES"
+      WHERE "ID_LOTE" = actual_id
+    ) THEN
+      RETURN true;
+    END IF;
+
+    SELECT "PADRE_ID" INTO actual_id
+    FROM "LOTES"
+    WHERE "ID" = actual_id;
+
+    profundidad := profundidad + 1;
+  END LOOP;
+
+  RETURN false;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION lotes_validar()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -1199,6 +1232,15 @@ BEGIN
 
   IF tipo_final IS NULL THEN
     RAISE EXCEPTION 'tipo de lote inexistente' USING ERRCODE = '23503';
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND OLD."PADRE_ID" IS NOT NULL
+     AND NEW."PADRE_ID" IS NULL THEN
+    IF lote_ancestro_en_transito(OLD."PADRE_ID") THEN
+      RAISE EXCEPTION 'no se puede desasociar un lote de un padre embarcado'
+        USING ERRCODE = '23514';
+    END IF;
   END IF;
 
   IF tipo_final THEN
@@ -1234,6 +1276,10 @@ BEGIN
 
       IF padre_final THEN
         RAISE EXCEPTION 'una categoria final no contiene lotes' USING ERRCODE = '23514';
+      END IF;
+
+      IF lote_ancestro_en_transito(NEW."PADRE_ID") THEN
+        RAISE EXCEPTION 'un lote padre embarcado no admite hijos' USING ERRCODE = '23514';
       END IF;
     END IF;
 
@@ -1928,6 +1974,7 @@ ALTER TABLE "LOTES" OWNER TO packing;
 ALTER TABLE "LOTES_UBICACIONES" OWNER TO packing;
 ALTER TABLE "LOTES_REFERENCIAS" OWNER TO packing;
 ALTER TABLE "LOTES_PRODUCTOS" OWNER TO packing;
+ALTER FUNCTION lote_ancestro_en_transito(integer) OWNER TO packing;
 ALTER FUNCTION lotes_validar() OWNER TO packing;
 ALTER FUNCTION lotes_productos_validar() OWNER TO packing;
 ALTER FUNCTION lotes_tipos_validar() OWNER TO packing;
