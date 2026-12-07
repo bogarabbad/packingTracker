@@ -79,6 +79,8 @@ tags:
     description: |
       Catálogo `PERMISOS`.
       Códigos estables `recurso.accion` (por ejemplo `lotes.crear`).
+      Tránsito de expedición: `expediciones.iniciar`, `expediciones.llegar`,
+      `expediciones.salir` (solo rol `chofer` / `admin` en semillas).
       `ubicaciones.todas` permite expediciones y recepciones fuera de la
       `UBICACION_ID` del usuario; sin él solo opera en esa ubicación.
       Semillas no se eliminan.
@@ -86,10 +88,13 @@ tags:
     description: |
       Catálogo `ROLES`.
       Semillas: `admin`, `empacador`, `embarque`, `supervisor`, `chofer`.
+      `empacador` opera lotes y recepciones.
+      `embarque` crea/cierra expediciones y carga/descarga lotes
+      (`expediciones_lotes.*`); no tiene tránsito ni recepciones.
       `supervisor` incluye `ubicaciones.todas` (expediciones y recepciones
-      en cualquier ubicación).
-      `chofer` opera tránsito: iniciar, llegar y salir
-      (`expediciones.leer` / `expediciones.editar` y lecturas relacionadas).
+      en cualquier ubicación); sin permisos de tránsito.
+      `chofer` opera solo tránsito: `expediciones.iniciar`,
+      `expediciones.llegar` y `expediciones.salir` (más lecturas).
       `GET /roles/{id}/permisos` lista los permisos del rol.
   - name: Roles y permisos
     description: |
@@ -2075,6 +2080,7 @@ paths:
       summary: Inicia el viaje (CERRADO → TRANSITO)
       description: |
         Para el chofer: toma una expedición ya cerrada y la pone en tránsito.
+        Con usuario autenticado exige permiso `expediciones.iniciar`.
         Requiere `ID_ESTATUS = CERRADO`, `FECHA_CIERRE` y `UBICACION_SALIDA_ID`.
         Inserta historial TRANSITO aunque la salida se haya fijado antes del cierre.
       responses:
@@ -2086,6 +2092,12 @@ paths:
                 $ref: '#/components/schemas/RespuestaExpedicion'
         '400':
           $ref: '#/components/responses/IdInvalido'
+        '403':
+          description: '`forbidden` si el usuario no tiene `expediciones.iniciar`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '409':
@@ -2106,7 +2118,8 @@ paths:
       operationId: llegarExpedicion
       summary: Marca llegada a destino (TRANSITO → PENDIENTE_RECEPCION)
       description: |
-        Chofer estaciona en destino. Requiere `ID_ESTATUS = TRANSITO`.
+        Chofer estaciona en destino. Con usuario autenticado exige
+        `expediciones.llegar`. Requiere `ID_ESTATUS = TRANSITO`.
         Inserta historial PENDIENTE_RECEPCION.
       responses:
         '200':
@@ -2117,6 +2130,12 @@ paths:
                 $ref: '#/components/schemas/RespuestaExpedicion'
         '400':
           $ref: '#/components/responses/IdInvalido'
+        '403':
+          description: '`forbidden` si el usuario no tiene `expediciones.llegar`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '409':
@@ -2136,6 +2155,7 @@ paths:
       summary: Sale del destino (PENDIENTE_RECEPCION → TRANSITO)
       description: |
         Chofer reanuda el viaje tras recibir en destino.
+        Con usuario autenticado exige `expediciones.salir`.
         Requiere `ID_ESTATUS = PENDIENTE_RECEPCION`, ninguna recepción abierta
         y al menos una recepción con `FECHA_CIERRE` no nulo.
       responses:
@@ -2147,6 +2167,12 @@ paths:
                 $ref: '#/components/schemas/RespuestaExpedicion'
         '400':
           $ref: '#/components/responses/IdInvalido'
+        '403':
+          description: '`forbidden` si el usuario no tiene `expediciones.salir`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '409':

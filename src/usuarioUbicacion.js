@@ -50,6 +50,21 @@ async function usuarioTienePermiso(usuarioId, codigoPermiso, db = pool) {
 }
 
 /**
+ * Si hay usuario autenticado, exige el permiso.
+ * Token de equipo sin usuario (modo libre) no aplica RBAC aquí.
+ */
+async function assertUsuarioPermiso(auth, codigoPermiso, db = pool) {
+  const userId = auth && auth.userId != null ? Number(auth.userId) : null;
+  if (!Number.isInteger(userId) || userId < 1) {
+    return;
+  }
+  const ok = await usuarioTienePermiso(userId, codigoPermiso, db);
+  if (!ok) {
+    throw httpError(403, 'forbidden');
+  }
+}
+
+/**
  * Códigos de permiso activos del usuario (roles activos).
  * @returns {Promise<string[]>}
  */
@@ -111,6 +126,7 @@ module.exports = {
   PERMISO_UBICACIONES_TODAS,
   requireUsuarioUbicacion,
   usuarioTienePermiso,
+  assertUsuarioPermiso,
   listPermisosUsuario,
   assertUbicacionPermitida,
 };

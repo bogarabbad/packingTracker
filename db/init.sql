@@ -1,4 +1,4 @@
--- Esquema vigente de packing_tracker. Incluye hasta la migración 0043.
+-- Esquema vigente de packing_tracker. Incluye hasta la migración 0044.
 -- Ejecutar una sola vez sobre una base vacía, como usuario packing:
 --   psql -U packing -d packing_tracker -f db/init.sql
 -- Este script deja la base en la versión más avanzada.
@@ -1675,12 +1675,15 @@ INSERT INTO "PERMISOS" ("ID", "CODIGO", "NOMBRE", "DESCRIPCION", "ES_SEMILLA") V
   (62, 'autorizacion_tokens.crear', 'Crear tokens', 'Alta de tokens de autorización', true),
   (63, 'autorizacion_tokens.editar', 'Editar tokens', 'Modificar tokens de autorización', true),
   (64, 'autorizacion_tokens.eliminar', 'Eliminar tokens', 'Baja de tokens de autorización', true),
-  (65, 'ubicaciones.todas', 'Operar en cualquier ubicación', 'Crear expediciones y recepciones fuera de la ubicación asignada al usuario', true);
+  (65, 'ubicaciones.todas', 'Operar en cualquier ubicación', 'Crear expediciones y recepciones fuera de la ubicación asignada al usuario', true),
+  (66, 'expediciones.iniciar', 'Iniciar expedición', 'Poner en tránsito una expedición cerrada', true),
+  (67, 'expediciones.llegar', 'Estacionar expedición', 'Marcar llegada a destino (pendiente de recepción)', true),
+  (68, 'expediciones.salir', 'Salir de destino', 'Reanudar tránsito tras recepción en destino', true);
 
 INSERT INTO "ROLES" ("ID", "CODIGO", "NOMBRE", "DESCRIPCION", "ES_SEMILLA") VALUES
   (1, 'admin', 'Administrador', 'Acceso completo a todos los permisos', true),
-  (2, 'empacador', 'Almacenista Empaque', 'Opera lotes, productos, referencias y origen', true),
-  (3, 'embarque', 'Almacenista Embarque', 'Opera expediciones, embarques, recepciones y unidades', true),
+  (2, 'empacador', 'Almacenista Empaque', 'Opera lotes, productos, referencias, origen y recepciones', true),
+  (3, 'embarque', 'Almacenista Embarque', 'Opera expediciones: crear/cerrar y cargar/descargar lotes', true),
   (4, 'supervisor', 'Supervisor', 'Expediciones y recepciones en cualquier ubicación', true),
   (5, 'chofer', 'Chofer', 'Opera expediciones en tránsito: iniciar viaje, llegada y salida de destino', true);
 
@@ -1704,7 +1707,11 @@ WHERE p."CODIGO" IN (
   'lotes_referencias.crear',
   'lotes_referencias.editar',
   'lotes_ubicaciones.crear',
-  'lotes_ubicaciones.editar'
+  'lotes_ubicaciones.editar',
+  'recepciones.crear',
+  'recepciones.editar',
+  'recepciones_lotes.crear',
+  'recepciones_lotes.editar'
 );
 
 INSERT INTO "ROLES_PERMISOS" ("ROL_ID", "PERMISO_ID", "ES_SEMILLA")
@@ -1720,10 +1727,7 @@ WHERE p."CODIGO" IN (
   'expediciones.editar',
   'expediciones_lotes.crear',
   'expediciones_lotes.editar',
-  'recepciones.crear',
-  'recepciones.editar',
-  'recepciones_lotes.crear',
-  'recepciones_lotes.editar',
+  'expediciones_lotes.eliminar',
   'unidades_transporte.crear',
   'unidades_transporte.editar'
 );
@@ -1741,6 +1745,7 @@ WHERE p."CODIGO" IN (
   'expediciones.editar',
   'expediciones_lotes.crear',
   'expediciones_lotes.editar',
+  'expediciones_lotes.eliminar',
   'recepciones.crear',
   'recepciones.editar',
   'recepciones_lotes.crear',
@@ -1755,7 +1760,9 @@ SELECT 5, p."ID", true
 FROM "PERMISOS" AS p
 WHERE p."CODIGO" IN (
   'expediciones.leer',
-  'expediciones.editar',
+  'expediciones.iniciar',
+  'expediciones.llegar',
+  'expediciones.salir',
   'expediciones_lotes.leer',
   'unidades_transporte.leer',
   'ubicaciones.leer',

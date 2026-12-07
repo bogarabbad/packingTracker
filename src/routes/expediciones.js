@@ -11,7 +11,14 @@ const {
   likeContains,
 } = require('../listFilters');
 const { listRecepciones } = require('./recepciones');
-const { assertUbicacionPermitida } = require('../usuarioUbicacion');
+const {
+  assertUbicacionPermitida,
+  assertUsuarioPermiso,
+} = require('../usuarioUbicacion');
+
+const PERMISO_INICIAR = 'expediciones.iniciar';
+const PERMISO_LLEGAR = 'expediciones.llegar';
+const PERMISO_SALIR = 'expediciones.salir';
 
 const FIELDS = [
   'ID',
@@ -457,6 +464,7 @@ router.post('/:id/iniciar', async (req, res) => {
   const id = parseId(req.params.id);
   const client = await pool.connect();
   try {
+    await assertUsuarioPermiso(req.auth, PERMISO_INICIAR, client);
     await client.query('BEGIN');
     const existing = await client.query(
       `SELECT ${FIELDS} FROM "EXPEDICIONES" WHERE "ID" = $1 FOR UPDATE`,
@@ -502,6 +510,7 @@ router.post('/:id/llegar', async (req, res) => {
   const id = parseId(req.params.id);
   const client = await pool.connect();
   try {
+    await assertUsuarioPermiso(req.auth, PERMISO_LLEGAR, client);
     await client.query('BEGIN');
     const existing = await client.query(
       `SELECT ${FIELDS} FROM "EXPEDICIONES" WHERE "ID" = $1 FOR UPDATE`,
@@ -541,6 +550,7 @@ router.post('/:id/salir', async (req, res) => {
   const id = parseId(req.params.id);
   const client = await pool.connect();
   try {
+    await assertUsuarioPermiso(req.auth, PERMISO_SALIR, client);
     await client.query('BEGIN');
     const existing = await client.query(
       `SELECT ${FIELDS} FROM "EXPEDICIONES" WHERE "ID" = $1 FOR UPDATE`,
