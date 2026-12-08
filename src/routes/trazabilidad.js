@@ -89,7 +89,7 @@ async function listReferenciasTrazabilidad({ referencia, idTipo }) {
   }
 
   const referenciasResult = await pool.query(
-    `WITH refs AS (
+    `WITH RECURSIVE refs AS (
        SELECT
          r."ID" AS ref_id,
          r."ID_LOTE" AS lote_id,
