@@ -14,6 +14,8 @@ const { listRecepciones } = require('./recepciones');
 const {
   assertUbicacionPermitida,
   assertUsuarioPermiso,
+  assertChoferExpedicion,
+  requireAuthUserId,
 } = require('../usuarioUbicacion');
 
 const PERMISO_INICIAR = 'expediciones.iniciar';
@@ -29,6 +31,7 @@ const FIELDS = [
   'UBICACION_SALIDA_ID',
   'USUARIO_ID',
   'ID_ORIGEN_USUARIO',
+  'CHOFER_USUARIO_ID',
   'CREADO_EN',
   'ACTUALIZADO_EN',
 ].map((name) => `"${name}"`).join(', ');
@@ -124,6 +127,7 @@ function mapRow(row) {
     UBICACION_SALIDA_ID: mapNumber(row.UBICACION_SALIDA_ID),
     USUARIO_ID: mapNumber(row.USUARIO_ID),
     ID_ORIGEN_USUARIO: mapNumber(row.ID_ORIGEN_USUARIO),
+    CHOFER_USUARIO_ID: mapNumber(row.CHOFER_USUARIO_ID),
     CREADO_EN: row.CREADO_EN,
     ACTUALIZADO_EN: row.ACTUALIZADO_EN,
   };
@@ -153,6 +157,9 @@ function translate(err) {
     }
     if (err.constraint === 'EXPEDICIONES_UBICACION_SALIDA_ID_FK') {
       throw httpError(400, 'invalid_ubicacion_salida_id');
+    }
+    if (err.constraint === 'EXPEDICIONES_CHOFER_USUARIO_ID_FK') {
+      throw httpError(400, 'invalid_chofer_usuario_id');
     }
     if (err.constraint === 'EXPEDICIONES_ID_ORIGEN_USUARIO_FK') {
       throw httpError(400, 'invalid_id_origen_usuario');
@@ -464,6 +471,7 @@ router.post('/:id/iniciar', async (req, res) => {
   const id = parseId(req.params.id);
   const client = await pool.connect();
   try {
+    const choferUsuarioId = requireAuthUserId(req.auth);
     await assertUsuarioPermiso(req.auth, PERMISO_INICIAR, client);
     await client.query('BEGIN');
     const existing = await client.query(
@@ -484,6 +492,12 @@ router.post('/:id/iniciar', async (req, res) => {
       throw httpError(409, 'expedicion_no_iniciable');
     }
 
+    await client.query(
+      `UPDATE "EXPEDICIONES"
+       SET "CHOFER_USUARIO_ID" = $2
+       WHERE "ID" = $1`,
+      [id, choferUsuarioId],
+    );
     await client.query(
       'SELECT expedicion_registrar_estatus($1, $2)',
       [id, ESTATUS_TRANSITO],
@@ -523,6 +537,7 @@ router.post('/:id/llegar', async (req, res) => {
     if (Number(row.ID_ESTATUS) !== ESTATUS_TRANSITO) {
       throw httpError(409, 'expedicion_no_llegable');
     }
+    await assertChoferExpedicion(req.auth, row.CHOFER_USUARIO_ID, client);
 
     await client.query(
       'SELECT expedicion_registrar_estatus($1, $2)',
@@ -563,6 +578,7 @@ router.post('/:id/salir', async (req, res) => {
     if (Number(row.ID_ESTATUS) !== ESTATUS_PENDIENTE_RECEPCION) {
       throw httpError(409, 'expedicion_no_salible');
     }
+    await assertChoferExpedicion(req.auth, row.CHOFER_USUARIO_ID, client);
 
     const abiertas = await client.query(
       `SELECT COUNT(*)::int AS total
@@ -624,6 +640,7 @@ router.post('/:id/finalizar', async (req, res) => {
     if (Number(row.ID_ESTATUS) !== ESTATUS_TRANSITO) {
       throw httpError(409, 'expedicion_no_finalizable');
     }
+    await assertChoferExpedicion(req.auth, row.CHOFER_USUARIO_ID, client);
 
     const abiertas = await client.query(
       `SELECT COUNT(*)::int AS total

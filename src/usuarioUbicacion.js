@@ -50,6 +50,18 @@ async function usuarioTienePermiso(usuarioId, codigoPermiso, db = pool) {
 }
 
 /**
+ * Exige JWT de usuario (no solo token de equipo).
+ * @returns {number} USUARIOS.ID
+ */
+function requireAuthUserId(auth) {
+  const userId = auth && auth.userId != null ? Number(auth.userId) : null;
+  if (!Number.isInteger(userId) || userId < 1) {
+    throw httpError(401, 'auth_required');
+  }
+  return userId;
+}
+
+/**
  * Si hay usuario autenticado, exige el permiso.
  * Token de equipo sin usuario (modo libre) no aplica RBAC aquí.
  */
@@ -62,6 +74,42 @@ async function assertUsuarioPermiso(auth, codigoPermiso, db = pool) {
   if (!ok) {
     throw httpError(403, 'forbidden');
   }
+}
+
+/**
+ * True si el usuario tiene el rol activo `codigoRol`.
+ */
+async function usuarioTieneRol(usuarioId, codigoRol, db = pool) {
+  const result = await db.query(
+    `SELECT 1
+     FROM "USUARIOS_ROLES" AS ur
+     JOIN "ROLES" AS r ON r."ID" = ur."ROL_ID"
+     WHERE ur."USUARIO_ID" = $1
+       AND r."CODIGO" = $2
+       AND r."ACTIVO" = true
+     LIMIT 1`,
+    [usuarioId, codigoRol],
+  );
+  return result.rows.length > 0;
+}
+
+/**
+ * En tránsito: solo el chofer asignado o un admin pueden operar.
+ * Si aún no hay chofer (expediciones legacy), basta con el permiso ya validado.
+ */
+async function assertChoferExpedicion(auth, choferUsuarioId, db = pool) {
+  const userId = requireAuthUserId(auth);
+  if (choferUsuarioId === null || choferUsuarioId === undefined) {
+    return userId;
+  }
+  if (Number(choferUsuarioId) === userId) {
+    return userId;
+  }
+  const admin = await usuarioTieneRol(userId, 'admin', db);
+  if (admin) {
+    return userId;
+  }
+  throw httpError(403, 'expedicion_otro_chofer');
 }
 
 /**
@@ -146,8 +194,11 @@ async function assertUbicacionPermitida(
 module.exports = {
   PERMISO_UBICACIONES_TODAS,
   requireUsuarioUbicacion,
+  requireAuthUserId,
   usuarioTienePermiso,
+  usuarioTieneRol,
   assertUsuarioPermiso,
+  assertChoferExpedicion,
   listPermisosUsuario,
   listRolesUsuario,
   assertUbicacionPermitida,

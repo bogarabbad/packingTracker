@@ -166,10 +166,11 @@ tags:
       `ID_ESTATUS` es la denormalización del historial
       `EXPEDICIONES_ESTATUS_HISTORIAL` (más reciente por `FECHA`, `ID`).
       Transiciones: crear → ABIERTO; `FECHA_CIERRE` → CERRADO;
-      primera `UBICACION_SALIDA_ID` (desde null, en CERRADO) → TRANSITO;
-      `POST .../iniciar` (CERRADO → TRANSITO); `POST .../llegar` → PENDIENTE_RECEPCION;
+      `POST .../iniciar` (CERRADO → TRANSITO) asigna `CHOFER_USUARIO_ID`;
+      `POST .../llegar` → PENDIENTE_RECEPCION (solo ese chofer o admin);
       abrir recepción → RECEPCION; cerrar la última abierta → PENDIENTE_RECEPCION;
-      `POST .../salir` → TRANSITO; `POST .../finalizar` → FINALIZADO.
+      `POST .../salir` → TRANSITO (mismo chofer o admin);
+      `POST .../finalizar` → FINALIZADO.
       Abrir recepción solo en PENDIENTE_RECEPCION (`expedicion_no_en_destino`).
       Una unidad solo puede tener una expedición en ABIERTO.
       `USUARIO_ID` e `ID_ORIGEN_USUARIO` van juntos.
@@ -2033,7 +2034,7 @@ paths:
         Reemplaza los datos editables. Si un dato opcional no viene, se guarda `null`.
         `ID_ESTATUS` no se acepta: lo mueven los eventos / historial.
         Poner `FECHA_CIERRE` (desde null) pasa a CERRADO si estaba ABIERTO.
-        Fijar `UBICACION_SALIDA_ID` (desde null) pasa a TRANSITO si estaba CERRADO.
+        Fijar `UBICACION_SALIDA_ID` no cambia el estatus; el tránsito lo inicia el chofer.
         Vaciar `FECHA_CIERRE` no revierte el estatus.
         `CREADO_EN` no cambia. `ACTUALIZADO_EN` pasa a ser el momento del reemplazo.
         Exige usuario interno con `UBICACION_ID`; sin `ubicaciones.todas`,
@@ -2079,10 +2080,11 @@ paths:
       operationId: iniciarExpedicion
       summary: Inicia el viaje (CERRADO → TRANSITO)
       description: |
-        Para el chofer: toma una expedición ya cerrada y la pone en tránsito.
-        Con usuario autenticado exige permiso `expediciones.iniciar`.
+        El chofer toma la expedición: CERRADO → TRANSITO y asigna
+        `CHOFER_USUARIO_ID` al usuario del JWT. Exige sesión de usuario y
+        permiso `expediciones.iniciar`.
         Requiere `ID_ESTATUS = CERRADO`, `FECHA_CIERRE` y `UBICACION_SALIDA_ID`.
-        Inserta historial TRANSITO aunque la salida se haya fijado antes del cierre.
+        Inserta historial TRANSITO.
       responses:
         '200':
           description: Expedición en tránsito.
@@ -2118,8 +2120,9 @@ paths:
       operationId: llegarExpedicion
       summary: Marca llegada a destino (TRANSITO → PENDIENTE_RECEPCION)
       description: |
-        Chofer estaciona en destino. Con usuario autenticado exige
-        `expediciones.llegar`. Requiere `ID_ESTATUS = TRANSITO`.
+        Chofer estaciona en destino (TRANSITO → PENDIENTE_RECEPCION).
+        Exige `expediciones.llegar` y que el usuario sea el
+        `CHOFER_USUARIO_ID` asignado al iniciar, o un admin.
         Inserta historial PENDIENTE_RECEPCION.
       responses:
         '200':
@@ -2131,7 +2134,9 @@ paths:
         '400':
           $ref: '#/components/responses/IdInvalido'
         '403':
-          description: '`forbidden` si el usuario no tiene `expediciones.llegar`.'
+          description: |
+            `forbidden` sin permiso `expediciones.llegar`.
+            `expedicion_otro_chofer` si otro chofer ya tomó la expedición.
           content:
             application/json:
               schema:
@@ -2168,7 +2173,9 @@ paths:
         '400':
           $ref: '#/components/responses/IdInvalido'
         '403':
-          description: '`forbidden` si el usuario no tiene `expediciones.salir`.'
+          description: |
+            `forbidden` sin permiso `expediciones.salir`.
+            `expedicion_otro_chofer` si otro chofer tomó la expedición.
           content:
             application/json:
               schema:
@@ -5740,6 +5747,7 @@ components:
         - UBICACION_SALIDA_ID
         - USUARIO_ID
         - ID_ORIGEN_USUARIO
+        - CHOFER_USUARIO_ID
         - CREADO_EN
         - ACTUALIZADO_EN
       properties:
@@ -5775,7 +5783,8 @@ components:
           nullable: true
           minimum: 1
           description: |
-            Referencia a `UBICACIONES`. Al fijarla (desde null) en CERRADO se registra TRANSITO.
+            Referencia a `UBICACIONES` de salida. No cambia el estatus;
+            el tránsito lo inicia el chofer con `POST .../iniciar`.
         USUARIO_ID:
           type: integer
           nullable: true
@@ -5788,6 +5797,14 @@ components:
           nullable: true
           minimum: 1
           description: Procedencia de `USUARIO_ID`. El valor `1` es interno.
+        CHOFER_USUARIO_ID:
+          type: integer
+          nullable: true
+          minimum: 1
+          readOnly: true
+          description: |
+            Usuario (`USUARIOS`) que tomó la expedición con `POST .../iniciar`.
+            Solo ese chofer o un admin pueden `llegar` / `salir` / `finalizar`.
         CREADO_EN:
           type: string
           format: date-time
