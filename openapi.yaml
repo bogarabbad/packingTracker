@@ -1656,7 +1656,8 @@ paths:
       operationId: updateLoteProducto
       summary: Reemplaza un producto de lote
       description: |
-        Reemplaza `ID_LOTE`, `CLAVE_PRODUCTO`, `CANTIDAD` e `ID_UNIDAD`.
+        Reemplaza `ID_LOTE`, `CLAVE_PRODUCTO`, `CANTIDAD`, `ID_UNIDAD` e
+        `ID_LOTE_REFERENCIA` (opcional; debe ser del mismo lote).
         `CLAVE_PRODUCTO` es obligatoria y se recortan los espacios.
       requestBody:
         $ref: '#/components/requestBodies/LoteProducto'
@@ -4611,10 +4612,11 @@ components:
                   error: invalid_tipo_lote
     ErrorLoteProducto:
       description: |
-        El cuerpo no es válido, el lote no es final, la unidad no corresponde al tipo
-        o la cantidad no cumple la unidad entera.
+        El cuerpo no es válido, el lote no es final, la unidad no corresponde al tipo,
+        la cantidad no cumple la unidad entera, o la referencia no pertenece al lote.
         `error.error` puede ser `invalid_body`, `invalid_id_lote`, `invalid_clave_producto`,
-        `invalid_cantidad`, `invalid_id_unidad`, `invalid_tipo_lote` o `invalid_producto`.
+        `invalid_cantidad`, `invalid_id_unidad`, `invalid_id_lote_referencia`,
+        `invalid_tipo_lote` o `invalid_producto`.
       content:
         application/json:
           schema:
@@ -6434,6 +6436,7 @@ components:
         - CLAVE_PRODUCTO
         - CANTIDAD
         - ID_UNIDAD
+        - ID_LOTE_REFERENCIA
         - CREADO_EN
         - ACTUALIZADO_EN
       properties:
@@ -6458,6 +6461,14 @@ components:
           type: integer
           minimum: 1
           description: Unidad de medida permitida para el tipo del lote.
+        ID_LOTE_REFERENCIA:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: |
+            Opcional. Liga la línea a una `LOTES_REFERENCIAS` del mismo lote
+            (p. ej. folio packing). Si se omite o es null, el producto no se
+            atribuye a ningún packing.
         CREADO_EN:
           type: string
           format: date-time
@@ -6482,8 +6493,13 @@ components:
         ID_UNIDAD:
           type: integer
           minimum: 1
+        ID_LOTE_REFERENCIA:
+          type: integer
+          nullable: true
+          minimum: 1
       description: |
         El producto externo se identifica por `CLAVE_PRODUCTO`.
+        `ID_LOTE_REFERENCIA` es opcional y debe pertenecer al mismo `ID_LOTE`.
         `CREADO_EN` y `ACTUALIZADO_EN` se ignoran.
     LoteTipo:
       type: object

@@ -368,6 +368,7 @@ router.get('/:id/carga', async (req, res) => {
         ),
         pool.query(
           `SELECT p."ID", p."ID_LOTE", p."CLAVE_PRODUCTO", p."CANTIDAD", p."ID_UNIDAD",
+                  p."ID_LOTE_REFERENCIA",
                   u."CODIGO" AS "UNIDAD_CODIGO", u."NOMBRE" AS "UNIDAD_NOMBRE"
            FROM "LOTES_PRODUCTOS" AS p
            JOIN "UNIDADES" AS u ON u."ID" = p."ID_UNIDAD"
@@ -405,6 +406,9 @@ router.get('/:id/carga', async (req, res) => {
           CLAVE_PRODUCTO: row.CLAVE_PRODUCTO,
           CANTIDAD: Number(row.CANTIDAD),
           ID_UNIDAD: Number(row.ID_UNIDAD),
+          ID_LOTE_REFERENCIA: row.ID_LOTE_REFERENCIA == null
+            ? null
+            : Number(row.ID_LOTE_REFERENCIA),
           UNIDAD: {
             CODIGO: row.UNIDAD_CODIGO,
             NOMBRE: row.UNIDAD_NOMBRE,
