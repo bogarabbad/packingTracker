@@ -1,5 +1,5 @@
 <%#
-  active: 'dashboard' | 'lotes' | 'expediciones' | 'usuarios' | 'roles' | 'permisos' | 'unidades-transporte' | 'unidades-tipos' | 'unidades-estatus' | 'unidades-medida' | 'lotes-tipos' | 'referencias-tipos' | 'ubicaciones' | 'ubicaciones-categorias' | 'dispositivos' | 'dispositivos-tipos' | 'autorizacion-tokens'
+  active: 'dashboard' | 'lotes' | 'expediciones' | 'trazabilidad' | 'usuarios' | 'roles' | 'permisos' | 'unidades-transporte' | 'unidades-tipos' | 'unidades-estatus' | 'unidades-medida' | 'lotes-tipos' | 'referencias-tipos' | 'ubicaciones' | 'ubicaciones-categorias' | 'dispositivos' | 'dispositivos-tipos' | 'autorizacion-tokens'
 %>
 <%
   const active = locals.active || '';
@@ -28,6 +28,10 @@
     <a href="/operacion/expediciones" class="<%= navClass('expediciones') %>">
       <%- include('nav-icon', { name: 'expediciones' }) %>
       <span>Expediciones</span>
+    </a>
+    <a href="/operacion/trazabilidad" class="<%= navClass('trazabilidad') %>">
+      <%- include('nav-icon', { name: 'trazabilidad' }) %>
+      <span>Trazabilidad</span>
     </a>
 
     <p class="ui-sidebar-section">Acceso</p>

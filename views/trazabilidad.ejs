@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trazabilidad · packingTracker</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body class="min-h-screen bg-background text-foreground">
+    <div class="ui-app">
+      <%- include('partials/sidebar', { active: 'trazabilidad' }) %>
+      <div class="ui-app-main">
+        <%- include('partials/topbar', { title: 'Trazabilidad' }) %>
+        <main class="ui-page ui-page-wide">
+          <section class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="ui-page-title">Trazabilidad por referencia</h1>
+              <p class="text-sm text-muted-foreground">
+                Consulta productos, lotes, expedición, embarque y recepción a partir de una referencia exacta.
+              </p>
+            </div>
+            <p id="tr-status" class="text-sm text-muted-foreground">Listo para buscar.</p>
+          </section>
+
+          <%- include('partials/card', {
+            title: 'Buscar referencia',
+            description: 'La búsqueda es exacta y puede acotarse por tipo de referencia.',
+            body: `
+              <form id="tr-search-form" class="ui-filters">
+                <div class="flex flex-col gap-2">
+                  <label class="ui-label" for="tr-referencia">Referencia</label>
+                  <input class="ui-input" id="tr-referencia" name="referencia" placeholder="Ej. PK-000123" autocomplete="off" required />
+                </div>
+                <div class="flex flex-col gap-2">
+                  <label class="ui-label" for="tr-id-tipo">Tipo</label>
+                  <select class="ui-input" id="tr-id-tipo" name="id_tipo">
+                    <option value="">Todos</option>
+                  </select>
+                </div>
+                <div class="ui-filters-actions">
+                  <button type="submit" class="ui-btn ui-btn-default ui-btn-md">Buscar</button>
+                  <button type="button" id="tr-clear" class="ui-btn ui-btn-outline ui-btn-md">Limpiar</button>
+                </div>
+              </form>
+            `
+          }) %>
+
+          <div id="tr-results" class="grid gap-6">
+            <%- include('partials/card', {
+              body: '<p class="text-sm text-muted-foreground">Ingresa una referencia para consultar su trazabilidad.</p>'
+            }) %>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <%- include('partials/toast-viewport') %>
+    <script src="/js/api.js" defer></script>
+    <script src="/js/toast.js" defer></script>
+    <script src="/js/app-shell.js" defer></script>
+    <script src="/js/trazabilidad.js" defer></script>
+  </body>
+</html>

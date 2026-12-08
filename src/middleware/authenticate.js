@@ -26,6 +26,7 @@ const PUBLIC_PATHS = new Set([
   '/catalogos/permisos',
   '/operacion/lotes',
   '/operacion/expediciones',
+  '/operacion/trazabilidad',
 ]);
 
 const DEVICE_SESSION_PATH = '/auth/session';

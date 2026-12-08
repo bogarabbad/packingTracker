@@ -1732,7 +1732,8 @@ INSERT INTO "PERMISOS" ("ID", "CODIGO", "NOMBRE", "DESCRIPCION", "ES_SEMILLA") V
   (65, 'ubicaciones.todas', 'Operar en cualquier ubicación', 'Crear expediciones y recepciones fuera de la ubicación asignada al usuario', true),
   (66, 'expediciones.iniciar', 'Iniciar expedición', 'Poner en tránsito una expedición cerrada', true),
   (67, 'expediciones.llegar', 'Estacionar expedición', 'Marcar llegada a destino (pendiente de recepción)', true),
-  (68, 'expediciones.salir', 'Salir de destino', 'Reanudar tránsito tras recepción en destino', true);
+  (68, 'expediciones.salir', 'Salir de destino', 'Reanudar tránsito tras recepción en destino', true),
+  (69, 'trazabilidad.leer', 'Leer trazabilidad', 'Consultar la trazabilidad operativa por referencia', true);
 
 INSERT INTO "ROLES" ("ID", "CODIGO", "NOMBRE", "DESCRIPCION", "ES_SEMILLA") VALUES
   (1, 'admin', 'Administrador', 'Acceso completo a todos los permisos', true),
@@ -1818,6 +1819,7 @@ WHERE p."CODIGO" IN (
   'expediciones.llegar',
   'expediciones.salir',
   'expediciones_lotes.leer',
+  'trazabilidad.leer',
   'unidades_transporte.leer',
   'ubicaciones.leer',
   'recepciones.leer',

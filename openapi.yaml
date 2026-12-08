@@ -2251,6 +2251,37 @@ paths:
           $ref: '#/components/responses/NoEncontrado'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+  /trazabilidad/referencias:
+    get:
+      tags: [Trazabilidad]
+      operationId: getTrazabilidadReferencias
+      summary: Consulta la trazabilidad operativa por referencia
+      parameters:
+        - $ref: '#/components/parameters/ReferenciaExacta'
+        - $ref: '#/components/parameters/IdTipoReferencia'
+      responses:
+        '200':
+          description: Coincidencias exactas de la referencia solicitada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaTrazabilidadReferencia'
+        '400':
+          description: |
+            `invalid_referencia` si la referencia va vacía o supera el límite.
+            `invalid_id_tipo` si `id_tipo` no es entero positivo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '403':
+          description: Falta el permiso `trazabilidad.leer`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /expediciones-lotes:
     get:
       tags: [Embarques]
@@ -3852,6 +3883,23 @@ components:
       schema:
         type: string
         pattern: '^[1-9]\d*$'
+    IdTipoReferencia:
+      name: id_tipo
+      in: query
+      required: false
+      description: Filtra por identificador de tipo de referencia. Entero positivo sin ceros a la izquierda.
+      schema:
+        type: string
+        pattern: '^[1-9]\d*$'
+    ReferenciaExacta:
+      name: referencia
+      in: query
+      required: true
+      description: Valor exacto de `LOTES_REFERENCIAS.REFERENCIA` después de recortar espacios.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 120
     IdLote:
       name: id_lote
       in: query
@@ -5395,6 +5443,13 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/ExpedicionCarga'
+    RespuestaTrazabilidadReferencia:
+      allOf:
+        - $ref: '#/components/schemas/Sobre'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/TrazabilidadReferencia'
     RespuestaExpedicionLote:
       allOf:
         - $ref: '#/components/schemas/Sobre'
@@ -6061,6 +6116,278 @@ components:
                     type: string
                   NOMBRE:
                     type: string
+    TrazabilidadReferencia:
+      type: object
+      required: [ITEMS]
+      properties:
+        ITEMS:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrazabilidadReferenciaItem'
+    TrazabilidadReferenciaItem:
+      type: object
+      required:
+        - REFERENCIA
+        - PRODUCTOS
+        - LOTE
+        - LOTE_RAIZ
+        - UBICACION_ORIGEN
+        - UBICACION_DESTINO
+        - EXPEDICION
+        - EMBARQUE
+        - LLEGADA_EN
+        - RECEPCION
+      properties:
+        REFERENCIA:
+          $ref: '#/components/schemas/TrazabilidadReferenciaDato'
+        PRODUCTOS:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrazabilidadProducto'
+        LOTE:
+          $ref: '#/components/schemas/TrazabilidadLote'
+        LOTE_RAIZ:
+          $ref: '#/components/schemas/TrazabilidadLote'
+        UBICACION_ORIGEN:
+          $ref: '#/components/schemas/TrazabilidadUbicacionNullable'
+        UBICACION_DESTINO:
+          $ref: '#/components/schemas/TrazabilidadUbicacionNullable'
+        EXPEDICION:
+          $ref: '#/components/schemas/TrazabilidadExpedicionNullable'
+        EMBARQUE:
+          $ref: '#/components/schemas/TrazabilidadEmbarqueNullable'
+        LLEGADA_EN:
+          type: string
+          format: date-time
+          nullable: true
+        RECEPCION:
+          $ref: '#/components/schemas/TrazabilidadRecepcionNullable'
+    TrazabilidadReferenciaDato:
+      type: object
+      required: [ID, ID_TIPO, REFERENCIA, DESCRIPCION, CREADO_EN, TIPO]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        ID_TIPO:
+          type: integer
+          minimum: 1
+        REFERENCIA:
+          type: string
+        DESCRIPCION:
+          type: string
+          nullable: true
+        CREADO_EN:
+          type: string
+          format: date-time
+        TIPO:
+          $ref: '#/components/schemas/TrazabilidadTipoReferencia'
+    TrazabilidadTipoReferencia:
+      type: object
+      required: [ID, CODIGO, CLAVE, NOMBRE]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        CODIGO:
+          type: string
+        CLAVE:
+          type: string
+        NOMBRE:
+          type: string
+    TrazabilidadProducto:
+      type: object
+      required: [ID, ID_LOTE, CLAVE_PRODUCTO, CANTIDAD, ID_UNIDAD, UNIDAD, CREADO_EN, ACTUALIZADO_EN]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        ID_LOTE:
+          type: integer
+          minimum: 1
+        CLAVE_PRODUCTO:
+          type: string
+        CANTIDAD:
+          type: number
+        ID_UNIDAD:
+          type: integer
+          minimum: 1
+        UNIDAD:
+          $ref: '#/components/schemas/TrazabilidadUnidadMedida'
+        CREADO_EN:
+          type: string
+          format: date-time
+        ACTUALIZADO_EN:
+          type: string
+          format: date-time
+    TrazabilidadUnidadMedida:
+      type: object
+      required: [ID, CODIGO, NOMBRE]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        CODIGO:
+          type: string
+          nullable: true
+        NOMBRE:
+          type: string
+          nullable: true
+    TrazabilidadLote:
+      type: object
+      required: [ID, PADRE_ID, CREADO_EN, ACTUALIZADO_EN, TIPO]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        PADRE_ID:
+          type: integer
+          nullable: true
+          minimum: 1
+        CREADO_EN:
+          type: string
+          format: date-time
+        ACTUALIZADO_EN:
+          type: string
+          format: date-time
+        TIPO:
+          $ref: '#/components/schemas/TrazabilidadLoteTipoNullable'
+    TrazabilidadLoteTipo:
+      type: object
+      required: [ID, CODIGO, NOMBRE, ES_FINAL]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        CODIGO:
+          type: string
+          nullable: true
+        NOMBRE:
+          type: string
+          nullable: true
+        ES_FINAL:
+          type: boolean
+          nullable: true
+    TrazabilidadLoteTipoNullable:
+      allOf:
+        - $ref: '#/components/schemas/TrazabilidadLoteTipo'
+      nullable: true
+    TrazabilidadUbicacion:
+      type: object
+      required: [ID, CODIGO, NOMBRE]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        CODIGO:
+          type: string
+        NOMBRE:
+          type: string
+    TrazabilidadUbicacionNullable:
+      allOf:
+        - $ref: '#/components/schemas/TrazabilidadUbicacion'
+      nullable: true
+    TrazabilidadUnidadTransporte:
+      type: object
+      required: [ID, CODIGO, PLACAS]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        CODIGO:
+          type: string
+          nullable: true
+        PLACAS:
+          type: string
+          nullable: true
+    TrazabilidadUnidadTransporteNullable:
+      allOf:
+        - $ref: '#/components/schemas/TrazabilidadUnidadTransporte'
+      nullable: true
+    TrazabilidadUsuario:
+      type: object
+      required: [ID, CODIGO, NOMBRE]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        CODIGO:
+          type: string
+          nullable: true
+        NOMBRE:
+          type: string
+          nullable: true
+    TrazabilidadUsuarioNullable:
+      allOf:
+        - $ref: '#/components/schemas/TrazabilidadUsuario'
+      nullable: true
+    TrazabilidadExpedicion:
+      type: object
+      required: [ID, ID_ESTATUS, CREADO_EN, FECHA_CIERRE, UBICACION_SALIDA_ID, UNIDAD]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        ID_ESTATUS:
+          type: integer
+          minimum: 1
+        CREADO_EN:
+          type: string
+          format: date-time
+        FECHA_CIERRE:
+          type: string
+          format: date-time
+          nullable: true
+        UBICACION_SALIDA_ID:
+          type: integer
+          nullable: true
+          minimum: 1
+        UNIDAD:
+          $ref: '#/components/schemas/TrazabilidadUnidadTransporteNullable'
+    TrazabilidadExpedicionNullable:
+      allOf:
+        - $ref: '#/components/schemas/TrazabilidadExpedicion'
+      nullable: true
+    TrazabilidadEmbarque:
+      type: object
+      required: [ID, FECHA, USUARIO]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        FECHA:
+          type: string
+          format: date-time
+        USUARIO:
+          $ref: '#/components/schemas/TrazabilidadUsuarioNullable'
+    TrazabilidadEmbarqueNullable:
+      allOf:
+        - $ref: '#/components/schemas/TrazabilidadEmbarque'
+      nullable: true
+    TrazabilidadRecepcion:
+      type: object
+      required: [ID, LOTE_RECIBIDO_ID, FECHA, OBSERVACIONES, UBICACION, USUARIO]
+      properties:
+        ID:
+          type: integer
+          minimum: 1
+        LOTE_RECIBIDO_ID:
+          type: integer
+          minimum: 1
+        FECHA:
+          type: string
+          format: date-time
+        OBSERVACIONES:
+          type: string
+          nullable: true
+        UBICACION:
+          $ref: '#/components/schemas/TrazabilidadUbicacionNullable'
+        USUARIO:
+          $ref: '#/components/schemas/TrazabilidadUsuarioNullable'
+    TrazabilidadRecepcionNullable:
+      allOf:
+        - $ref: '#/components/schemas/TrazabilidadRecepcion'
+      nullable: true
     LoteEntrada:
       type: object
       required: [ID_TIPO]

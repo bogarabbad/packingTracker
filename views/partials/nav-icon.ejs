@@ -1,5 +1,5 @@
 <%#
-  name: panel | lotes | expediciones | usuarios | roles | permisos | unidades | tipos | estatus | ubicaciones | categorias | dispositivos | cpu | tokens | medida | referencias
+  name: panel | lotes | expediciones | trazabilidad | usuarios | roles | permisos | unidades | tipos | estatus | ubicaciones | categorias | dispositivos | cpu | tokens | medida | referencias
 %>
 <svg class="ui-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <% const name = locals.name || ''; %>
@@ -17,6 +17,11 @@
     <path d="M14 10h4l3 3v2h-7" />
     <circle cx="7" cy="18" r="1.5" />
     <circle cx="18" cy="18" r="1.5" />
+  <% } else if (name === 'trazabilidad') { %>
+    <circle cx="11" cy="11" r="6" />
+    <path d="m20 20-3.5-3.5" />
+    <path d="M11 8v6" />
+    <path d="M8 11h6" />
   <% } else if (name === 'usuarios') { %>
     <circle cx="12" cy="8" r="3" />
     <path d="M5 19c1.4-3 3.6-4.5 7-4.5s5.6 1.5 7 4.5" />

@@ -78,6 +78,10 @@ router.get('/operacion/expediciones', (req, res) => {
   res.render('expediciones');
 });
 
+router.get('/operacion/trazabilidad', (req, res) => {
+  res.render('trazabilidad');
+});
+
 router.get('/operacion/expediciones/:id', (req, res) => {
   res.render('expedicion-detalle', { expedicionId: req.params.id });
 });
