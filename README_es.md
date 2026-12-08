@@ -22,12 +22,12 @@ curl http://localhost:3000/health
 
 Copia `.env.example` a `.env` y completa la conexión y `JWT_SECRET` antes de levantar el contenedor. Compose inyecta esas variables en el servicio.
 
-Salvo `GET /health`, `POST /auth/login` y las páginas web (`/login`, `/dashboard`), todas las rutas de API exigen `Authorization: Bearer <token>`. El usuario semilla es `ADMIN` / `Admin123!` (cámbiala después del primer acceso).
+Salvo `GET /health`, `POST /auth/login` y las páginas web (`/login`, `/dashboard`), todas las rutas de API exigen `Authorization: Bearer <token>`. El usuario semilla es `ADMIN` con una contraseña temporal definida en el seed (cámbiala después del primer acceso; no la documentes aquí).
 
 La interfaz web vive en Express con EJS y Tailwind. Compila el CSS con `npm run build:css` (o `npm run watch:css` en desarrollo) y abre `http://localhost:3000/dashboard`.
 
 ```bash
-curl -s -H "Content-Type: application/json" -d "{\"CODIGO\":\"ADMIN\",\"CONTRASENA\":\"Admin123!\"}" http://localhost:3000/auth/login
+curl -s -H "Content-Type: application/json" -d "{\"CODIGO\":\"ADMIN\",\"CONTRASENA\":\"<password-temporal>\"}" http://localhost:3000/auth/login
 ```
 
 ```json
