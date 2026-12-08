@@ -5,7 +5,7 @@ const { sendData } = require('../respond');
 const { paginationFromQuery, paginationMetadata } = require('../pagination');
 
 const FIELDS =
-  '"ID", "ID_LOTE", "CLAVE_PRODUCTO", "CANTIDAD", "ID_UNIDAD", "CREADO_EN", "ACTUALIZADO_EN"';
+  '"ID", "ID_LOTE", "CLAVE_PRODUCTO", "CANTIDAD", "ID_UNIDAD", "ID_LOTE_REFERENCIA", "CREADO_EN", "ACTUALIZADO_EN"';
 
 function parseId(value) {
   if (!/^[1-9]\d*$/.test(value)) {
@@ -21,6 +21,14 @@ function requiredInteger(value, error) {
   }
 
   return value;
+}
+
+function optionalInteger(value, error) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  return requiredInteger(value, error);
 }
 
 function requiredText(value, error) {
@@ -49,6 +57,10 @@ function parseBody(body) {
     CLAVE_PRODUCTO: requiredText(body.CLAVE_PRODUCTO, 'invalid_clave_producto'),
     CANTIDAD: requiredQuantity(body.CANTIDAD),
     ID_UNIDAD: requiredInteger(body.ID_UNIDAD, 'invalid_id_unidad'),
+    ID_LOTE_REFERENCIA: optionalInteger(
+      body.ID_LOTE_REFERENCIA,
+      'invalid_id_lote_referencia',
+    ),
   };
 }
 
@@ -63,6 +75,7 @@ function mapRow(row) {
     CLAVE_PRODUCTO: row.CLAVE_PRODUCTO,
     CANTIDAD: mapNumber(row.CANTIDAD),
     ID_UNIDAD: Number(row.ID_UNIDAD),
+    ID_LOTE_REFERENCIA: mapNumber(row.ID_LOTE_REFERENCIA),
     CREADO_EN: row.CREADO_EN,
     ACTUALIZADO_EN: row.ACTUALIZADO_EN,
   };
@@ -79,6 +92,9 @@ function translate(err) {
     }
     if (err.constraint === 'LOTES_PRODUCTOS_ID_UNIDAD_FK') {
       throw httpError(400, 'invalid_id_unidad');
+    }
+    if (err.constraint === 'LOTES_PRODUCTOS_ID_LOTE_REFERENCIA_FK') {
+      throw httpError(400, 'invalid_id_lote_referencia');
     }
     throw httpError(400, 'invalid_id_lote');
   }
@@ -100,6 +116,12 @@ function translate(err) {
     }
     if (message.includes('debe ser entera')) {
       throw httpError(400, 'invalid_cantidad');
+    }
+    if (message.includes('debe pertenecer al mismo lote')) {
+      throw httpError(400, 'invalid_id_lote_referencia');
+    }
+    if (message.includes('referencia de lote inexistente')) {
+      throw httpError(400, 'invalid_id_lote_referencia');
     }
     throw httpError(400, 'invalid_producto');
   }
@@ -179,15 +201,16 @@ router.post('/', async (req, res) => {
   try {
     const result = await pool.query(
       `INSERT INTO "LOTES_PRODUCTOS" (
-         "ID_LOTE", "CLAVE_PRODUCTO", "CANTIDAD", "ID_UNIDAD"
+         "ID_LOTE", "CLAVE_PRODUCTO", "CANTIDAD", "ID_UNIDAD", "ID_LOTE_REFERENCIA"
        )
-       VALUES ($1, $2, $3, $4)
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING ${FIELDS}`,
       [
         record.ID_LOTE,
         record.CLAVE_PRODUCTO,
         record.CANTIDAD,
         record.ID_UNIDAD,
+        record.ID_LOTE_REFERENCIA,
       ],
     );
     sendData(res, 201, mapRow(result.rows[0]));
@@ -205,14 +228,16 @@ router.put('/:id', async (req, res) => {
        SET "ID_LOTE" = $1,
            "CLAVE_PRODUCTO" = $2,
            "CANTIDAD" = $3,
-           "ID_UNIDAD" = $4
-       WHERE "ID" = $5
+           "ID_UNIDAD" = $4,
+           "ID_LOTE_REFERENCIA" = $5
+       WHERE "ID" = $6
        RETURNING ${FIELDS}`,
       [
         record.ID_LOTE,
         record.CLAVE_PRODUCTO,
         record.CANTIDAD,
         record.ID_UNIDAD,
+        record.ID_LOTE_REFERENCIA,
         id,
       ],
     );
