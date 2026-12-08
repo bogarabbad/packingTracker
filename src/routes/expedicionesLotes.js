@@ -4,6 +4,8 @@ const { httpError } = require('../httpError');
 const { sendData } = require('../respond');
 const { paginationFromQuery, paginationMetadata } = require('../pagination');
 const { parseOptionalPositiveInt } = require('../listFilters');
+const { bindActorUsuario } = require('../usuarioUbicacion');
+const { requirePermiso } = require('../middleware/requirePermiso');
 
 const FIELDS = [
   'ID',
@@ -152,6 +154,9 @@ function translate(err) {
     if (message.includes('sin padre')) {
       throw httpError(400, 'invalid_id_lote');
     }
+    if (message.includes('no tiene destino')) {
+      throw httpError(400, 'sin_destino');
+    }
     if (message.includes('anterior a la expedicion')) {
       throw httpError(400, 'invalid_embarcado_en');
     }
@@ -227,9 +232,10 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
-  const record = parseBody(req.body);
+router.post('/', requirePermiso('expediciones_lotes.crear'), async (req, res) => {
+  let record = parseBody(req.body);
   try {
+    record = bindActorUsuario(req.auth, record);
     const expedicion = await pool.query(
       `SELECT "UBICACION_SALIDA_ID"
        FROM "EXPEDICIONES"
@@ -259,6 +265,19 @@ router.post('/', async (req, res) => {
     );
     if (!origen.rows[0]) {
       throw httpError(409, 'lote_origen_distinto');
+    }
+
+    const destino = await pool.query(
+      `SELECT 1
+       FROM "LOTES_UBICACIONES" AS relacion
+       JOIN "LOTES_UBICACIONES_TIPOS" AS tipo ON tipo."ID" = relacion."ID_TIPO"
+       WHERE relacion."ID_LOTE" = $1
+         AND tipo."CODIGO" = 'DESTINO'
+       LIMIT 1`,
+      [record.ID_LOTE],
+    );
+    if (!destino.rows[0]) {
+      throw httpError(400, 'sin_destino');
     }
 
     const result = record.EMBARCADO_EN === null
@@ -296,7 +315,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requirePermiso('expediciones_lotes.eliminar'), async (req, res) => {
   const id = parseId(req.params.id);
   try {
     const result = await pool.query(

@@ -5,7 +5,8 @@ const { sendData } = require('../respond');
 const { paginationFromQuery, paginationMetadata } = require('../pagination');
 const { parseOptionalPositiveInt } = require('../listFilters');
 const { listRecepcionesLotes } = require('./recepcionesLotes');
-const { assertUbicacionPermitida } = require('../usuarioUbicacion');
+const { assertUbicacionPermitida, bindActorUsuario } = require('../usuarioUbicacion');
+const { requirePermiso } = require('../middleware/requirePermiso');
 
 const ESTATUS_PENDIENTE_RECEPCION = 6;
 
@@ -266,9 +267,10 @@ async function assertExpedicionEnDestino(idExpedicion, abierta) {
   }
 }
 
-router.post('/', async (req, res) => {
-  const record = parseBody(req.body);
+router.post('/', requirePermiso('recepciones.crear'), async (req, res) => {
+  let record = parseBody(req.body);
   try {
+    record = bindActorUsuario(req.auth, record);
     await assertUbicacionPermitida(
       record.USUARIO_ID,
       record.ID_ORIGEN_USUARIO,
@@ -296,10 +298,11 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requirePermiso('recepciones.editar'), async (req, res) => {
   const id = parseId(req.params.id);
-  const record = parseBody(req.body);
+  let record = parseBody(req.body);
   try {
+    record = bindActorUsuario(req.auth, record);
     await assertUbicacionPermitida(
       record.USUARIO_ID,
       record.ID_ORIGEN_USUARIO,

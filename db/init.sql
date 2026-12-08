@@ -1,4 +1,4 @@
--- Esquema vigente de packing_tracker. Incluye hasta la migración 0045.
+-- Esquema vigente de packing_tracker. Incluye hasta la migración 0046.
 -- Ejecutar una sola vez sobre una base vacía, como usuario packing:
 --   psql -U packing -d packing_tracker -f db/init.sql
 -- Este script deja la base en la versión más avanzada.
@@ -768,6 +768,7 @@ DECLARE
   creada timestamptz;
   estatus_anterior integer;
   padre_id integer;
+  tiene_destino boolean;
 BEGIN
   IF TG_OP = 'DELETE' THEN
     SELECT "ID_ESTATUS" INTO estatus_id
@@ -817,6 +818,18 @@ BEGIN
 
   IF padre_id IS NOT NULL THEN
     RAISE EXCEPTION 'solo se embarcan lotes sin padre' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM "LOTES_UBICACIONES" AS relacion
+    JOIN "LOTES_UBICACIONES_TIPOS" AS tipo ON tipo."ID" = relacion."ID_TIPO"
+    WHERE relacion."ID_LOTE" = NEW."ID_LOTE"
+      AND tipo."CODIGO" = 'DESTINO'
+  ) INTO tiene_destino;
+
+  IF NOT tiene_destino THEN
+    RAISE EXCEPTION 'el lote no tiene destino' USING ERRCODE = '23514';
   END IF;
 
   RETURN NEW;
@@ -1049,13 +1062,15 @@ DECLARE
   destino_id integer;
   receptor_id integer;
   fecha_cierre timestamptz;
+  id_expedicion integer;
+  embarcado boolean;
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RETURN OLD;
   END IF;
 
-  SELECT r."UBICACION_ID", u."ID_CATEGORIA", c."ES_RECEPTOR", r."FECHA_CIERRE"
-    INTO ubicacion_recepcion, categoria_recepcion, es_receptor, fecha_cierre
+  SELECT r."UBICACION_ID", u."ID_CATEGORIA", c."ES_RECEPTOR", r."FECHA_CIERRE", r."ID_EXPEDICION"
+    INTO ubicacion_recepcion, categoria_recepcion, es_receptor, fecha_cierre, id_expedicion
   FROM "RECEPCIONES" AS r
   JOIN "UBICACIONES" AS u ON u."ID" = r."UBICACION_ID"
   JOIN "UBICACIONES_CATEGORIAS" AS c ON c."ID" = u."ID_CATEGORIA"
@@ -1067,6 +1082,17 @@ BEGIN
 
   IF fecha_cierre IS NOT NULL THEN
     RAISE EXCEPTION 'no se reciben lotes en una recepcion cerrada' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM "EXPEDICIONES_LOTES" AS el
+    WHERE el."ID_EXPEDICION" = id_expedicion
+      AND el."ID_LOTE" = NEW."ID_LOTE"
+  ) INTO embarcado;
+
+  IF NOT embarcado THEN
+    RAISE EXCEPTION 'el lote no pertenece a la expedicion' USING ERRCODE = '23514';
   END IF;
 
   SELECT "PADRE_ID" INTO padre_id

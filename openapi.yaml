@@ -2282,10 +2282,12 @@ paths:
       summary: Embarca un lote en una expedición
       description: |
         El lote debe ser suelto (`PADRE_ID` nulo) y no estar embarcado.
+        Debe tener DESTINO (`LOTES_UBICACIONES` tipo DESTINO); si no, `sin_destino`.
         La expedición debe estar en ABIERTO y tener `UBICACION_SALIDA_ID`.
         El lote debe tener ORIGEN (`LOTES_UBICACIONES` `ID_TIPO = 1`) en esa
         misma ubicación; si no, `lote_origen_distinto`.
         Sin salida en la expedición responde `expedicion_sin_ubicacion_salida`.
+        El `USUARIO_ID` lo toma la sesión JWT (no el cuerpo).
       requestBody:
         $ref: '#/components/requestBodies/ExpedicionLote'
       responses:
@@ -5053,11 +5055,14 @@ components:
       description: |
         El lote no se puede recibir.
         `recepcion_cerrada` (409) si la recepción ya tiene `FECHA_CIERRE`.
+        `lote_no_en_expedicion` si el lote no está en `EXPEDICIONES_LOTES`
+        de la expedición de la recepción.
         `sin_destino` si no tiene DESTINO.
         `destino_no_coincide` si el DESTINO no es la ubicación de la recepción
         ni un hijo cuyo ancestro de categoría receptora (`ES_RECEPTOR`) sea esa recepción.
         `invalid_id_lote` si el lote tiene padre o no existe.
         `invalid_observaciones` si el texto queda vacío.
+        `usuario_suplantado` si el cuerpo trae otro `USUARIO_ID` que la sesión.
       content:
         application/json:
           schema:

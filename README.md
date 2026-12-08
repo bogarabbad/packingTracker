@@ -195,13 +195,17 @@ This repository does not include automated tests or an `npm test` script.
 
 ### Default seed user
 
-`init.sql` inserts an internal user `ADMIN` with temporary password `Admin123!`. The project notes that this password should be changed after the first access. There is no API in this repository to change it; that would be done in the database or by a mechanism not present here.
+`init.sql` inserts an internal user `ADMIN` with a temporary password defined at seed time.
+Change it after the first access. There is no password-change API in this repository.
+
+**Operación:** los tokens de dispositivo deben ir con `REQUIERE_AUTH=true`. El API ya no omite
+RBAC cuando solo hay token de equipo: las mutaciones y catálogos exigen JWT de usuario con permiso.
 
 ### Login and a protected call
 
 ```bash
 curl -s -H "Content-Type: application/json" \
-  -d '{"CODIGO":"ADMIN","CONTRASENA":"Admin123!"}' \
+  -d '{"CODIGO":"ADMIN","CONTRASENA":"<password-temporal>"}' \
   http://localhost:3000/auth/login
 ```
 

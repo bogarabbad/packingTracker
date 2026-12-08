@@ -4,7 +4,7 @@ const { httpError } = require('../httpError');
 const { sendData } = require('../respond');
 const { paginationFromQuery, paginationMetadata } = require('../pagination');
 const { parseOptionalPositiveInt } = require('../listFilters');
-const { requireUsuarioUbicacion } = require('../usuarioUbicacion');
+const { requireUsuarioUbicacion, bindActorUsuario } = require('../usuarioUbicacion');
 
 const FIELDS = [
   'ID',
@@ -214,8 +214,9 @@ router.get('/:id', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const record = parseBody(req.body);
+  let record = parseBody(req.body);
   try {
+    record = bindActorUsuario(req.auth, record);
     await requireUsuarioUbicacion(record.USUARIO_ID, record.ID_ORIGEN_USUARIO);
     const result = await pool.query(
       `INSERT INTO "LOTES_UBICACIONES" (
@@ -239,8 +240,9 @@ router.post('/', async (req, res) => {
 
 router.put('/:id', async (req, res) => {
   const id = parseId(req.params.id);
-  const record = parseBody(req.body);
+  let record = parseBody(req.body);
   try {
+    record = bindActorUsuario(req.auth, record);
     const result = await pool.query(
       `UPDATE "LOTES_UBICACIONES"
        SET "ID_LOTE" = $1,
