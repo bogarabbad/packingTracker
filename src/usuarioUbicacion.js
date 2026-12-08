@@ -61,19 +61,49 @@ function requireAuthUserId(auth) {
   return userId;
 }
 
+const ORIGEN_USUARIO_INTERNO = 1;
+
 /**
- * Si hay usuario autenticado, exige el permiso.
- * Token de equipo sin usuario (modo libre) no aplica RBAC aquí.
+ * Exige usuario autenticado con el permiso indicado.
+ * El modo libre (solo token de equipo) ya no omite RBAC.
  */
 async function assertUsuarioPermiso(auth, codigoPermiso, db = pool) {
-  const userId = auth && auth.userId != null ? Number(auth.userId) : null;
-  if (!Number.isInteger(userId) || userId < 1) {
-    return;
-  }
+  const userId = requireAuthUserId(auth);
   const ok = await usuarioTienePermiso(userId, codigoPermiso, db);
   if (!ok) {
     throw httpError(403, 'forbidden');
   }
+  return userId;
+}
+
+/**
+ * Actor interno tomado solo de la sesión JWT (B5: no del body).
+ * @returns {{ USUARIO_ID: number, ID_ORIGEN_USUARIO: number }}
+ */
+function actorFromAuth(auth) {
+  return {
+    USUARIO_ID: requireAuthUserId(auth),
+    ID_ORIGEN_USUARIO: ORIGEN_USUARIO_INTERNO,
+  };
+}
+
+/**
+ * Sobrescribe USUARIO_ID / ID_ORIGEN_USUARIO del registro con la sesión.
+ * Si el body trae otro USUARIO_ID, responde `usuario_suplantado`.
+ */
+function bindActorUsuario(auth, record) {
+  const actor = actorFromAuth(auth);
+  if (
+    record.USUARIO_ID != null
+    && Number(record.USUARIO_ID) !== actor.USUARIO_ID
+  ) {
+    throw httpError(403, 'usuario_suplantado');
+  }
+  return {
+    ...record,
+    USUARIO_ID: actor.USUARIO_ID,
+    ID_ORIGEN_USUARIO: actor.ID_ORIGEN_USUARIO,
+  };
 }
 
 /**
@@ -193,12 +223,15 @@ async function assertUbicacionPermitida(
 
 module.exports = {
   PERMISO_UBICACIONES_TODAS,
+  ORIGEN_USUARIO_INTERNO,
   requireUsuarioUbicacion,
   requireAuthUserId,
   usuarioTienePermiso,
   usuarioTieneRol,
   assertUsuarioPermiso,
   assertChoferExpedicion,
+  actorFromAuth,
+  bindActorUsuario,
   listPermisosUsuario,
   listRolesUsuario,
   assertUbicacionPermitida,

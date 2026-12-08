@@ -4,6 +4,8 @@ const { httpError } = require('../httpError');
 const { sendData } = require('../respond');
 const { paginationFromQuery, paginationMetadata } = require('../pagination');
 const { parseOptionalPositiveInt } = require('../listFilters');
+const { bindActorUsuario } = require('../usuarioUbicacion');
+const { requirePermiso } = require('../middleware/requirePermiso');
 
 const FIELDS = [
   'ID',
@@ -149,6 +151,9 @@ function translate(err) {
     if (message.includes('no tiene destino')) {
       throw httpError(400, 'sin_destino');
     }
+    if (message.includes('no pertenece a la expedicion')) {
+      throw httpError(400, 'lote_no_en_expedicion');
+    }
     if (message.includes('no coincide')) {
       throw httpError(400, 'destino_no_coincide');
     }
@@ -230,9 +235,10 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
-  const record = parseBody(req.body);
+router.post('/', requirePermiso('recepciones_lotes.crear'), async (req, res) => {
+  let record = parseBody(req.body);
   try {
+    record = bindActorUsuario(req.auth, record);
     const result = await pool.query(
       `INSERT INTO "RECEPCIONES_LOTES" (
          "ID_RECEPCION", "ID_LOTE", "OBSERVACIONES", "USUARIO_ID", "ID_ORIGEN_USUARIO"
@@ -253,10 +259,11 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requirePermiso('recepciones_lotes.editar'), async (req, res) => {
   const id = parseId(req.params.id);
-  const record = parseBody(req.body);
+  let record = parseBody(req.body);
   try {
+    record = bindActorUsuario(req.auth, record);
     const result = await pool.query(
       `UPDATE "RECEPCIONES_LOTES"
        SET "ID_RECEPCION" = $1,
@@ -285,7 +292,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requirePermiso('recepciones_lotes.eliminar'), async (req, res) => {
   const id = parseId(req.params.id);
   try {
     const result = await pool.query(

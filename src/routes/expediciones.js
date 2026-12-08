@@ -16,7 +16,9 @@ const {
   assertUsuarioPermiso,
   assertChoferExpedicion,
   requireAuthUserId,
+  bindActorUsuario,
 } = require('../usuarioUbicacion');
+const { requirePermiso } = require('../middleware/requirePermiso');
 
 const PERMISO_INICIAR = 'expediciones.iniciar';
 const PERMISO_LLEGAR = 'expediciones.llegar';
@@ -709,9 +711,10 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
-  const record = parseBody(req.body);
+router.post('/', requirePermiso('expediciones.crear'), async (req, res) => {
+  let record = parseBody(req.body);
   try {
+    record = bindActorUsuario(req.auth, record);
     await assertUbicacionPermitida(
       record.USUARIO_ID,
       record.ID_ORIGEN_USUARIO,
@@ -740,10 +743,11 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requirePermiso('expediciones.editar'), async (req, res) => {
   const id = parseId(req.params.id);
-  const record = parseBody(req.body);
+  let record = parseBody(req.body);
   try {
+    record = bindActorUsuario(req.auth, record);
     await assertUbicacionPermitida(
       record.USUARIO_ID,
       record.ID_ORIGEN_USUARIO,

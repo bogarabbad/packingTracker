@@ -8,7 +8,7 @@ const {
   parseOptionalPositiveInt,
 } = require('../listFilters');
 const { listLotesUbicaciones } = require('./lotesUbicaciones');
-const { requireUsuarioUbicacion } = require('../usuarioUbicacion');
+const { requireUsuarioUbicacion, bindActorUsuario } = require('../usuarioUbicacion');
 const {
   buildLoteEtiquetaPdf,
   DEFAULT_ANCHO_MM,
@@ -356,9 +356,10 @@ router.get('/:id', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const record = parseBody(req.body);
+  let record = parseBody(req.body);
   const client = await pool.connect();
   try {
+    record = bindActorUsuario(req.auth, record);
     await client.query('BEGIN');
     // Alta de lote exige usuario interno con ubicación → ORIGEN del lote.
     const ubicacionId = await requireUsuarioUbicacion(
@@ -410,8 +411,9 @@ router.post('/', async (req, res) => {
 
 router.put('/:id', async (req, res) => {
   const id = parseId(req.params.id);
-  const record = parseBody(req.body);
+  let record = parseBody(req.body);
   try {
+    record = bindActorUsuario(req.auth, record);
     const result = await pool.query(
       `UPDATE "LOTES"
        SET "ID_TIPO" = $1,
