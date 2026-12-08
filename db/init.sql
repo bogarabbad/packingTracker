@@ -1,4 +1,4 @@
--- Esquema vigente de packing_tracker. Incluye hasta la migración 0046.
+-- Esquema vigente de packing_tracker. Incluye hasta la migración 0047.
 -- Ejecutar una sola vez sobre una base vacía, como usuario packing:
 --   psql -U packing -d packing_tracker -f db/init.sql
 -- Este script deja la base en la versión más avanzada.
@@ -1066,6 +1066,15 @@ DECLARE
   embarcado boolean;
 BEGIN
   IF TG_OP = 'DELETE' THEN
+    SELECT r."FECHA_CIERRE" INTO fecha_cierre
+    FROM "RECEPCIONES" AS r
+    WHERE r."ID" = OLD."ID_RECEPCION";
+
+    IF fecha_cierre IS NOT NULL THEN
+      RAISE EXCEPTION 'no se modifican lotes en una recepcion cerrada'
+        USING ERRCODE = '23514';
+    END IF;
+
     RETURN OLD;
   END IF;
 

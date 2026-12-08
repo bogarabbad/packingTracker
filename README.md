@@ -122,7 +122,15 @@ Optional sample transport units:
 psql -U packing -d packing_tracker -f db/seed.sql
 ```
 
-`init.sql` is written to leave a new database on the latest schema. Do not also run `db/migrations/` after `init.sql` on a fresh database. Use the numbered migrations only to upgrade an existing database that was created from an earlier version. The header states that the script includes through migration `0028`.
+`init.sql` is written to leave a new database on the latest schema. Do not also run `db/migrations/` after `init.sql` on a fresh database. Use the numbered migrations only to upgrade an existing database that was created from an earlier version. The header states which migration number is included.
+
+**Migrations stay manual.** The deploy workflow does not run SQL against production. Before deploying app code that depends on a new migration, apply the numbered file on SV01 as user `packing`, then compare the live schema with what the repo expects:
+
+```bash
+node scripts/check-schema-drift.js
+```
+
+Exit code `0` means the connected database matches the columns the current code expects. Fix drift (or apply the pending migration) before merging/deploying.
 
 ### Configuration
 
@@ -174,7 +182,7 @@ Repository Actions secrets (the user and the host may instead be Actions variabl
 
 `/opt/packingTracker/.env` must already exist on the server. It supplies `JWT_SECRET`, the PostgreSQL settings, and `PACKING_HOST`. Set `PGHOST=host.docker.internal` there so the container reaches Postgres (`infra-postgres`) on the host. `PACKING_HOST` is only the hostname Traefik matches, for example `packing.bogarabbad.me`.
 
-The database, the schema, and DNS are managed separately. This repository does not create them. Production Compose publishes no host ports and does not start a second Traefik. The VPS proxy already listens on 80 and 443.
+The database, the schema, and DNS are managed separately. This repository does not create them. Apply `db/migrations/` by hand on SV01; use `scripts/check-schema-drift.js` to confirm production matches the repo before a deploy. Production Compose publishes no host ports and does not start a second Traefik. The VPS proxy already listens on 80 and 443.
 
 ### Run locally (without Docker)
 

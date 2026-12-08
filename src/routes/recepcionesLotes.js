@@ -235,10 +235,26 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+async function assertRecepcionAbierta(idRecepcion) {
+  const result = await pool.query(
+    'SELECT "FECHA_CIERRE" FROM "RECEPCIONES" WHERE "ID" = $1',
+    [idRecepcion],
+  );
+  const row = result.rows[0];
+  if (!row) {
+    throw httpError(400, 'invalid_id_recepcion');
+  }
+  if (row.FECHA_CIERRE != null) {
+    // Conserva la bitácora de lotes ya recibidos.
+    throw httpError(409, 'recepcion_cerrada');
+  }
+}
+
 router.post('/', requirePermiso('recepciones_lotes.crear'), async (req, res) => {
   let record = parseBody(req.body);
   try {
     record = bindActorUsuario(req.auth, record);
+    await assertRecepcionAbierta(record.ID_RECEPCION);
     const result = await pool.query(
       `INSERT INTO "RECEPCIONES_LOTES" (
          "ID_RECEPCION", "ID_LOTE", "OBSERVACIONES", "USUARIO_ID", "ID_ORIGEN_USUARIO"
@@ -264,6 +280,7 @@ router.put('/:id', requirePermiso('recepciones_lotes.editar'), async (req, res) 
   let record = parseBody(req.body);
   try {
     record = bindActorUsuario(req.auth, record);
+    await assertRecepcionAbierta(record.ID_RECEPCION);
     const result = await pool.query(
       `UPDATE "RECEPCIONES_LOTES"
        SET "ID_RECEPCION" = $1,
@@ -295,6 +312,22 @@ router.put('/:id', requirePermiso('recepciones_lotes.editar'), async (req, res) 
 router.delete('/:id', requirePermiso('recepciones_lotes.eliminar'), async (req, res) => {
   const id = parseId(req.params.id);
   try {
+    const existing = await pool.query(
+      `SELECT rl."ID", r."FECHA_CIERRE"
+       FROM "RECEPCIONES_LOTES" AS rl
+       JOIN "RECEPCIONES" AS r ON r."ID" = rl."ID_RECEPCION"
+       WHERE rl."ID" = $1`,
+      [id],
+    );
+    const row = existing.rows[0];
+    if (!row) {
+      throw httpError(404, 'not_found');
+    }
+    if (row.FECHA_CIERRE != null) {
+      // La recepción cerrada conserva su bitácora de lotes recibidos.
+      throw httpError(409, 'recepcion_cerrada');
+    }
+
     const result = await pool.query(
       'DELETE FROM "RECEPCIONES_LOTES" WHERE "ID" = $1 RETURNING "ID"',
       [id],

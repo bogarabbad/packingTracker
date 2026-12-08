@@ -402,7 +402,7 @@ paths:
               $ref: '#/components/schemas/LoginEntrada'
             example:
               CODIGO: ADMIN
-              CONTRASENA: Admin123!
+              CONTRASENA: '<password-temporal>'
       responses:
         '200':
           description: Token emitido.
@@ -5053,8 +5053,9 @@ components:
             $ref: '#/components/schemas/RespuestaError'
     ErrorRecepcionLote:
       description: |
-        El lote no se puede recibir.
-        `recepcion_cerrada` (409) si la recepción ya tiene `FECHA_CIERRE`.
+        El lote no se puede recibir ni alterar.
+        `recepcion_cerrada` (409) en POST/PUT/DELETE si la recepción ya tiene
+        `FECHA_CIERRE` (la bitácora de lotes recibidos se conserva).
         `lote_no_en_expedicion` si el lote no está en `EXPEDICIONES_LOTES`
         de la expedición de la recepción.
         `sin_destino` si no tiene DESTINO.
